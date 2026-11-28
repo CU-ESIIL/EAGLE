@@ -8,6 +8,8 @@ open questions, results and the dated log. Newest first in each log.
 ## Open questions for the user
 
 - **Tiling vs capping for BBS (150 m) and SatBird (300 m)** in a later run (proposal below); this run caps at 100 m.
+- **OFO trees targets (review 2026-11-28):** which plot metrics to keep or replace (see Known data issues). Needs the raw
+  `ofo_ground-reference_{plots,trees}.gpkg`, which are not on Delta (`datasets/raw/OFO_trees` is missing here).
 
 ## Next steps
 
@@ -166,10 +168,21 @@ Details and paths in `CLAUDE.md` (Known data issues).
   3.2%, others <= 1.5%), 436 with an empty disc. 1,263 of the flagged cover < 50% of the disc's 5 m cells (edges);
   208 cover >= 90% but are sparse (mostly open water, a real signal), so flagged cookies are not dropped automatically.
   Empty discs give no ForPT / lidR features (`n_no_embedding` in the probe).
+- **OFO trees (review 2026-11-28, not fixed yet):** FOCAL2020's 10 plots have no DBH, so `basal_area_m2ha` = 0 (a
+  placeholder scored as a true zero) and `total_trees` is NaN. `total_trees` and `trees_s1..s7` are raw counts:
+  Spearman 0.83 between `total_trees` and plot area (0.02-4 ha), and the minimum DBH ranges 0-25.4 cm by project, so
+  small size classes are missing, not zero, for most plots. The 14 Cambria2021 hyperplots are two rows per centre
+  (nested plots for small and large trees) with the same cookie and different labels. Test = provider flag: 24 of 51
+  test plots are Eshom2020 (0.04 ha plots), Cambria2021 has none. Location RFF matches AEF on OFO (R2 0.291 vs 0.295).
 - Open water and some urban cookies have no ground points: terrain metrics NaN, lidR `zentropy` NA on flat cookies;
   the probe fills NaNs with the train median.
 
 ## Log
+
+### 2026-11-28 (NCSA Delta)
+
+- Reviewed the OFO trees ingestion (`data_cleaning/ofo/create_ofo_eval_task.ipynb`, `datasets/OFO_trees/plots_w_als.parquet`);
+  problems listed under Known data issues, target options in the open question. No data changed.
 
 ### 2026-11-25 (NCSA Delta)
 
