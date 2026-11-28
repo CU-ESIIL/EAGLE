@@ -192,6 +192,12 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-28 (NCSA Delta)
 
+- OFO raw GeoPackages copied by the user to `datasets/raw/OFO_trees` (v5: 287 plots, 64,295 trees; plot polygons, tree
+  points). Trees are stem-mapped in 278 of 287 plots (>= 90% unique coordinates); OHDS2024 is not (~29% unique).
+  A 50 m disc at the plot centre is >= 95% inside the plot polygon for 41 of 287 plots, 24 of the 197 lidar-matched ones,
+  of which 7 are FOCAL2020 (no DBH): 17 matched plots usable for DBH metrics at 50 m. Most plots are 0.04-0.3 ha
+  (11-31 m radius), so 50 m does not fit them.
+
 - **BLM AIM ingestion rebuilt** as numbered scripts (`data_cleaning/blm_aim/01_download.py` ... `04_export.py`, README
   with terms and decisions). Raw geodatabase re-downloaded from the BLM hub to `$WORK/datasets_raw/blm_aim`
   (symlink `datasets/raw/blm_aim`): it now has 24,024 visits incl. 2025; the 9,233 old rows are identical (values,
