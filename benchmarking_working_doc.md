@@ -192,6 +192,13 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-28 (NCSA Delta)
 
+- User's OFO target list: live, snag, conifer and hardwood basal area; mean tree size (QMD); large-tree density
+  (DBH > 75 cm); top height; live tree density. Disc packing (non-overlapping discs fully inside the plot polygon,
+  1 m tolerance, centre disc first; scratchpad `ofo_pack.py`), lidar-matched stem-mapped plots with DBH:
+  r25 113 plots / 189 discs (test 24 / 31), r30 108 plots / 152 discs (test 24 / 30). Eshom2020, Cambria2021 and
+  NEON2023 (0.04-0.08 ha) fit no disc; VP2022/TNC2023 (0.29 ha, 30.4 m radius) give one each; STEF2018 8 plots give
+  53 (r25) / 30 (r30). Top height: 96 plots / 113 discs at r30 (no heights in Cambria, WADNR, STEF, CRBLDG, MNPK, SJGEO).
+
 - OFO raw GeoPackages copied by the user to `datasets/raw/OFO_trees` (v5: 287 plots, 64,295 trees; plot polygons, tree
   points). Trees are stem-mapped in 278 of 287 plots (>= 90% unique coordinates); OHDS2024 is not (~29% unique).
   A 50 m disc at the plot centre is >= 95% inside the plot polygon for 41 of 287 plots, 24 of the 197 lidar-matched ones,
