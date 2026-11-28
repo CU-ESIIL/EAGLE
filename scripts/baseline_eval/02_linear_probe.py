@@ -108,7 +108,8 @@ def main():
             per.insert(2, "min_count", min_count)
             summaries.append(s)
             per_target.append(per)
-            print(f"[probe] {name} ({pooling}, min_count={min_count}): " + ", ".join(f"{k}={s[k]:.3f}" for k in HEADLINE[task.kind] if k in s),
+            shown = [k for k in HEADLINE[task.kind] if k in s] + [k for k in s if k.startswith("r2__")]
+            print(f"[probe] {name} ({pooling}, min_count={min_count}): " + ", ".join(f"{k}={s[k]:.3f}" for k in shown),
                   flush=True)
             pd.DataFrame(summaries).to_csv(out / "summary.csv", index=False)  # written as we go
             pd.concat(per_target, ignore_index=True).to_csv(out / "per_target.csv", index=False)
@@ -163,6 +164,9 @@ def write_markdown(df, path, model):
         if sub.empty:
             continue
         sub = sub.assign(score=sub[PRIMARY[kind]])  # task, score lead each table
+        group_cols = [c for c in sub.columns if c.startswith("r2__") and sub[c].notna().any()]
+        if group_cols:  # tasks with target groups are reported per group and per target, not by the overall mean
+            sub.loc[sub[group_cols].notna().any(axis=1), "score"] = np.nan
         lead = ["task", "score"] + (["mean_ap"] if kind == "multilabel" else [])
         range_cols = [n for _, n in RANGES[kind]]
         if per is not None and not per.empty:
@@ -170,10 +174,16 @@ def write_markdown(df, path, model):
             sub = sub.merge(r, on=["task", "pooling", "min_count"], how="left") if sub["min_count"].notna().any() \
                 else sub.assign(**{c: np.nan for c in range_cols}).drop(columns=range_cols).merge(
                     r.drop(columns="min_count"), on=["task", "pooling"], how="left")
-        keep = lead + range_cols + ["min_count", "pooling", "n_train", "n_test", "n_no_embedding",
-                                    "frac_year_clipped"] + [c for c in cols if c not in lead]
+        keep = lead + group_cols + range_cols + ["min_count", "pooling", "n_train", "n_test", "n_no_embedding",
+                                                 "frac_year_clipped"] + [c for c in cols if c not in lead]
         lines += [f"## {kind} (score = {PRIMARY[kind]})", "",
                   sub[[c for c in keep if c in sub]].round(3).to_markdown(index=False), ""]
+        if group_cols and per is not None and "group" in per:
+            g = per[per["group"].notna()]
+            lines += ["## regression tasks with target groups: R2 per target (score blank above; the targets measure "
+                      "different things, so `r2__<group>` = mean R2 within a group is reported instead of one mean)", "",
+                      g[["task", "pooling", "group", "target", "r2", "spearman", "rmse", "test_std", "n_train", "n_test"]]
+                      .round(3).to_markdown(index=False), ""]
     path.write_text("\n".join(lines))
 
 

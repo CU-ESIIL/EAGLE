@@ -1,0 +1,50 @@
+# Regression targets of the `blm_aim` benchmark task. THIS FILE IS WHERE THEY ARE CHOSEN.
+#
+# 04_export.py reads it, checks every column exists in the eval table, and writes datasets/BLM_AIM_eval/targets.csv
+# (column, group, unit, description, why, train/test counts). The registry entry points at that CSV, and
+# eagle_bench.tasks loads whatever it lists; no target list lives in code. To change the task: edit this file, rerun
+# 04_export.py, and rerun the probes (02_linear_probe.py rewrites a model's summary only for the tasks it runs).
+#
+# `group` sets the reporting: the targets measure different things, so results are reported per target and as the mean
+# R2 within each group (cover_gap, height, richness), NOT as one mean over all targets (user, 2026-11-28).
+#
+# Column names are the AIM indicator names (I_Indicators) with the unit appended in stage 2. AH_ = any-hit cover
+# (pin touches the class in any canopy layer; groups overlap). Every exported indicator, its coverage and its share of
+# zeros is in catalog/indicator_summary.csv; the README explains the measurement protocols.
+#
+# History: 2026-11-12 first export, 12 targets (TotalFoliarCover, BareSoilCover, AH_Shrub/Sagebrush/Grass/Forb/
+# Invasive/PJ cover, FH_TreeCover, Hgt_Woody/Herbaceous_Avg, NumSpp_Total). 2026-11-28 revised by the user to the 8 below.
+targets:
+  - column: TotalFoliarCover_pct
+    group: cover_gap
+    description: share of pin drops whose first hit is plant canopy (any species, live or dead)
+    why: overall vegetation cover, the most direct counterpart of lidar canopy returns
+  - column: AH_ShrubCover_pct
+    group: cover_gap
+    description: any-hit cover of shrubs
+    why: woody structure, the main vertical structure on rangelands
+  - column: AH_SagebrushCover_pct
+    group: cover_gap
+    description: any-hit cover of sagebrush species (state lists)
+    why: sage-grouse habitat indicator; tests whether lidar separates sagebrush from other shrubs
+  - column: GapCover_101_plus_pct
+    group: cover_gap
+    description: share of the two 45.7 m transects lying in gaps between plant canopies (any plant) longer than 1 m
+      (GapCover_101_200 + GapCover_200_plus); NaN on plots without canopy-gap records
+    why: canopy openness at a scale 3DEP can partly resolve; erosion and invasion risk indicator
+  - column: Hgt_Woody_Avg_cm
+    group: height
+    description: mean height of the tallest woody plant at the height stations (NaN when no woody plant)
+    why: vertical structure, directly comparable to lidar heights
+  - column: Hgt_Shrub_Avg_cm
+    group: height
+    description: mean height of the tallest shrub at the height stations (NaN when no shrub)
+    why: shrub stature without trees; the woody height most plots have
+  - column: Hgt_Herbaceous_Avg_cm
+    group: height
+    description: mean height of the tallest herbaceous plant at the height stations (NaN when none)
+    why: low-stature structure, near the 3DEP vertical noise floor
+  - column: NumSpp_Total_n
+    group: richness
+    description: number of plant species found in the plot (species inventory)
+    why: plant richness; a biodiversity target not tied to one growth form

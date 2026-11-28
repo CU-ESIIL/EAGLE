@@ -6,6 +6,7 @@
     is_test = registry.is_test(df, spec)     # bool Series, whatever the table's split column looks like
     registry.eval_sites()                    # [(path, lat_col, lon_col), ...] for pre-training exclusion
     registry.task_radius("vegbench_group")   # analysis disc radius (m) of a benchmark task's table
+    registry.targets("blm_aim")              # regression target columns (from the CSV the entry's `targets` names)
 """
 
 from pathlib import Path
@@ -49,6 +50,20 @@ def is_test(df, spec):
 def eval_sites():
     """(path, lat_col, lon_col) for every registered table; the format squares.SquareSampler takes."""
     return [(s["path"], s["lat"], s["lon"]) for s in load_registry().values()]
+
+
+def targets(name):
+    """Regression target columns of table `name`: the `column` column of the CSV its registry entry names (`targets`)."""
+    spec = get(name)
+    if "targets" not in spec:
+        raise KeyError(f"{name!r} has no `targets` in datasets/registry.yaml")
+    return pd.read_csv(REPO_ROOT / spec["targets"])["column"].tolist()
+
+
+def target_groups(name):
+    """{target column: reporting group} from the targets CSV's optional `group` column ({} if it has none)."""
+    t = pd.read_csv(REPO_ROOT / get(name)["targets"])
+    return dict(zip(t["column"], t["group"])) if "group" in t else {}
 
 
 def table_of_task(task):

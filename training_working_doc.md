@@ -288,6 +288,9 @@ without links are cited from memory and not checked.
 
 ## Log
 
+- 2026-11-28: BLM AIM eval table rebuilt (benchmarking doc): registry path now `datasets/BLM_AIM_eval/blm_aim_eval.parquet`,
+  678 more sites (2025 visits), so `EVAL_SITES` excludes slightly more area from pre-training sampling. Existing
+  pre-training runs are unaffected unless their location sample is redrawn.
 - 2026-11-12: migrated from the claude.ai artifact to this file; updated for later changes (VegBench, SatBird
   rework, sPlotOpen dropped, leaf-on rule, registry-based eval-site exclusion, frozen splits, torch linear
   probe, `probe_table`, ForPT code release, noise-filter fix).

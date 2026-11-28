@@ -88,10 +88,6 @@ def _table(name, query=None):
     df = registry.read(name)
     if query is not None:
         df = df.query(query)
-    if spec["als_id"] not in df and "product_name_AWS" in df:  # e.g. BLM AIM: cookie id from (tile, lat, lon)
-        from eagle_als.sites import add_site_ids
-
-        df = add_site_ids(df, spec["lat"], spec["lon"]).rename(columns={"als_site_id": spec["als_id"]})
     return df, spec, registry.is_test(df, spec)
 
 
@@ -185,16 +181,16 @@ def _satbird_winter():
                 f"SatBird eBird hotspots (USA winter): species occupancy, {len(cols)} species")
 
 
-BLM_TARGETS = ["TotalFoliarCover", "BareSoilCover", "AH_ShrubCover", "AH_SagebrushCover", "AH_GrassCover",
-               "AH_ForbCover", "FH_TreeCover", "AH_InvasiveCover", "AH_PJCover", "Hgt_Woody_Avg",
-               "Hgt_Herbaceous_Avg", "NumSpp_Total"]
+def _regression(name, table, description, query=None):
+    """Regression Task on registry table `table`; targets = the columns listed by its registry `targets` CSV. If that CSV
+    has a `group` column, meta["target_groups"] = {target: group} and the probe reports mean R2 per group."""
+    df, spec, is_test = _table(table, query)
+    return Task(name, "regression", _std(df, spec, is_test), df[registry.targets(table)], description,
+                meta={"target_groups": registry.target_groups(table)})
 
 
-@task("blm_aim")
-def _blm():
-    df, spec, is_test = _table("blm_aim")
-    return Task("blm_aim", "regression", _std(df, spec, is_test), df[BLM_TARGETS],
-                "BLM AIM rangeland plots: cover (%), heights (cm) and species richness")
+# targets are chosen in data_cleaning/blm_aim/targets.yaml (-> datasets/BLM_AIM_eval/targets.csv)
+task("blm_aim")(lambda: _regression("blm_aim", "blm_aim", "BLM AIM LMF rangeland plots: cover (%), heights (cm), species richness"))
 
 
 OFO_TARGETS = ["basal_area_m2ha", "total_trees"]

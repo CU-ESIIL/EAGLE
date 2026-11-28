@@ -13,6 +13,10 @@ open questions, results and the dated log. Newest first in each log.
 
 ## Next steps
 
+0. **BLM AIM rebuilt 2026-11-28** (9,911 rows: +678 from 2025; radius 22.9 m; 8 grouped targets). Its results below are
+   stale (old 12 targets, 9,233 rows, 50 m). To refresh: cookies for the 678 new sites (`03_lidar_sites.py` +
+   `run_lidar_cache.sh`); AEF points (`01_extract_aef_ee.py --tasks blm_aim`, resumable); Clay NAIP (`09_fetch_naip_clay.py`,
+   new points only); ForPT and lidR at r22.9 (`--radii 22.9`); then probe `--tasks blm_aim` for every model.
 1. lidR stdmetrics: r15/r30/r50 done; r100 running (Slurm 24526193, after the OOM of 24522657); then linear probe and gradient boosting.
 2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
 4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
@@ -46,6 +50,10 @@ open questions, results and the dated log. Newest first in each log.
 - **Official implementations (2026-11-11):** use the authors' code (ForPT, SatCLIP), cloned or installed outside the
   repo, rather than re-implementations.
 - **Sites at collection edges (2026-11-12):** accepted and documented, not rematched (see Known data issues).
+- **BLM AIM targets and reporting (2026-11-28):** 8 targets in 3 groups, chosen in `data_cleaning/blm_aim/targets.yaml`:
+  cover_gap (TotalFoliarCover, AH_ShrubCover, AH_SagebrushCover, GapCover > 1 m), height (Hgt_Woody, Hgt_Shrub,
+  Hgt_Herbaceous), richness (NumSpp_Total). Reported per target and as mean R2 per group (`r2__<group>`), never one mean
+  over all targets. Radius 22.9 m = the plot radius. The PSU split is kept.
 
 ## Proposal: lidar embeddings for radii above 100 m (Claude, 2026-11-12, for review)
 
@@ -115,7 +123,7 @@ capped at 100 m). lidR to add.
 | butterflies_occurrence | mean AUROC | 0.664 | **0.715** | 0.704 | **0.715** | 0.683 | 0.570 |
 | snapshot_usa_occurrence | mean AUROC | **0.806** | 0.761 | 0.727 | 0.760 | 0.752 | 0.680 |
 | satbird_winter_occupancy | mean AUROC | **0.927** | 0.897 | 0.901 | 0.905 | 0.915 | 0.802 |
-| blm_aim | mean R2 | **0.511** | 0.192 | 0.169 | 0.231 | 0.458 | 0.246 |
+| blm_aim (stale: old 12 targets, 9,233 rows, 50 m) | mean R2 | **0.511** | 0.192 | 0.169 | 0.231 | 0.458 | 0.246 |
 | ofo_trees | mean R2 | **0.295** | 0.291 | -0.026 | 0.243 | 0.249 | 0.267 |
 
 AlphaEarth is best on 14 of 15 tasks; on butterflies, location alone beats every image embedding. Location-only is
@@ -174,12 +182,24 @@ Details and paths in `CLAUDE.md` (Known data issues).
   small size classes are missing, not zero, for most plots. The 14 Cambria2021 hyperplots are two rows per centre
   (nested plots for small and large trees) with the same cookie and different labels. Test = provider flag: 24 of 51
   test plots are Eshom2020 (0.04 ha plots), Cambria2021 has none. Location RFF matches AEF on OFO (R2 0.291 vs 0.295).
+- **BLM AIM GapCover zeros (fixed 2026-11-28):** 2,115 of 24,024 plot visits have no canopy-gap records but GapCover
+  = 0 in `I_Indicators` (some with 0% foliar cover). Set to NaN, flag `canopy_gap_records`. GapCover uses the NRI
+  `canopy` gap type (any plant, trees and annuals included, gaps >= 1 ft), verified against the raw intervals.
 - Open water and some urban cookies have no ground points: terrain metrics NaN, lidR `zentropy` NA on flat cookies;
   the probe fills NaNs with the train median.
 
 ## Log
 
 ### 2026-11-28 (NCSA Delta)
+
+- **BLM AIM ingestion rebuilt** as numbered scripts (`data_cleaning/blm_aim/01_download.py` ... `04_export.py`, README
+  with terms and decisions). Raw geodatabase re-downloaded from the BLM hub to `$WORK/datasets_raw/blm_aim`
+  (symlink `datasets/raw/blm_aim`): it now has 24,024 visits incl. 2025; the 9,233 old rows are identical (values,
+  coordinates, product, als_site_id, split). New table `datasets/BLM_AIM_eval/blm_aim_eval.parquet` (9,911 rows, 4,962
+  train / 4,949 test, 5,046 PSUs), registry gets id `PrimaryKey`, radius 22.9, `targets` CSV. `tasks.py` lost the
+  BLM special cases (target list, on-the-fly `als_site_id`); regression tasks take targets (and optional groups) from
+  the registry; `probes`, `02_linear_probe.py` and `07_unified_summary.py` report per-group mean R2 and per-target R2.
+  The old `datasets/BLM_AIM/BLM_AIM_plots.gpkg` is removed. Feature extraction and probes for blm_aim not rerun yet.
 
 - Reviewed the OFO trees ingestion (`data_cleaning/ofo/create_ofo_eval_task.ipynb`, `datasets/OFO_trees/plots_w_als.parquet`);
   problems listed under Known data issues, target options in the open question. No data changed.

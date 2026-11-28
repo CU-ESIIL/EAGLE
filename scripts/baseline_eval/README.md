@@ -39,7 +39,7 @@ embedding per point is kept (`pooled/<task>.parquet`). Details in `src/eagle_ben
 | `butterflies_occurrence` | multilabel | 265 sites | 387 species, any record | site level, year = mean survey year |
 | `snapshot_usa_occurrence` | multilabel | 3,409 locations | 159 species (39 with >= 20 locations per split) | `SNAPSHOT_USA_eval` |
 | `satbird_winter_occupancy` | multilabel | 40,514 hotspots (SatBird train + test; val unused) | 587 species (467 with >= 20 hotspots per split) | `SATBIRD_USA_winter_eval`; year 2022 |
-| `blm_aim` | regression | 9,233 | 12 cover / height / richness targets | |
+| `blm_aim` | regression | 9,911 | 8 targets in groups cover_gap / height / richness (`datasets/BLM_AIM_eval/targets.csv`) | reported per target and per-group mean R2, not one mean; split by LMF PSU |
 | `ofo_trees` | regression | 197 | `basal_area_m2ha`, `total_trees` | `datasets/OFO_trees/plots_w_als.gpkg` |
 
 Splits are each dataset's stored spatial hold-out (`test_split`, or `split == test`); nothing is re-split.
@@ -69,7 +69,7 @@ SatBird encounter rate is not included (occupancy only); the class-set scenarios
    built by `data_cleaning/`; several (SatBird, VegBench) are still untracked in git, so copy them; `datasets/raw/`
    is gitignored and not needed): `NLCD_eval`, `LFRDB_eval`,
    `NPS_VMI`, `VegBench_eval`, `BBS`, `butterflies`, `SNAPSHOT_USA_eval`, `SATBIRD_USA_winter_eval`,
-   `BLM_AIM`, `OFO_trees`. Check each exists (`ls`); load a task with
+   `BLM_AIM_eval`, `OFO_trees`. Check each exists (`ls`); load a task with
    `python -c "import sys; sys.path.insert(0,'src'); from eagle_bench.tasks import load_task; print(load_task('nlcd').df.shape)"`.
 2. **Environment.** Needs `rasterio`, `pyproj`, `geopandas`, `pandas`, `pyarrow`, `scikit-learn`, `scipy`, `joblib`,
    `tabulate`. The `litept-gpu` env (`scripts/litePT/env.sh`) has geopandas/pandas/scipy but **not** rasterio or

@@ -1,0 +1,7 @@
+step,n_plot_visits,dropped
+1. plot visits in I_Indicators,24024,0
+2. valid coordinates (inside the US),24024,0
+3. coordinates with >= 4 decimals,24024,0
+4. plot not moved from its design location,24024,0
+5. covered by a 3DEP footprint with a collection year,21169,2855
+6. |3DEP collection year - survey year| <= 3,9911,11258

@@ -1,0 +1,8 @@
+check,n_rows
+rows,24024
+missing lat or lon,0
+"outside +/-90, +/-180",0
+"(0, 0)",0
+outside expected region,0
+  of which look like swapped lat/lon,0
+  of which look like a lost minus sign on lon,0

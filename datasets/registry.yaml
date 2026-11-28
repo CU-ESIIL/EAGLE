@@ -17,8 +17,11 @@
 #   source_crs  CRS of the raw coordinates, and crs_status:
 #                 verified = read from the file or the data provider's documentation (cite it in the dataset README)
 #                 assumed  = plain lat/lon columns taken to be WGS84 without a documented datum; confirm and update
+#   targets     regression tables: CSV (repo-relative) whose `column` column lists the target columns; written by the
+#               dataset's ingestion from its target decision file (e.g. data_cleaning/blm_aim/targets.yaml)
 #   notes       anything a user of the table must know
-#   radius      radius of the area around each point to be analyzed for the benchmark task (meters, default 50)
+#   radius      radius of the area around each point to be analyzed for the benchmark task (meters, default 50); for
+#               plot surveys, the plot radius (BLM AIM: 22.9 m = the 75 ft NRI plot)
 nlcd:
   path: datasets/NLCD_eval/nlcd_lidar_eval.parquet
   lat: lat
@@ -121,10 +124,14 @@ ofo_trees:
   radius: 30
 
 blm_aim:
-  path: datasets/BLM_AIM/BLM_AIM_plots.gpkg
-  lat: Latitude_WGS84
-  lon: Longitude_WGS84
-  year: Year
+  path: datasets/BLM_AIM_eval/blm_aim_eval.parquet
+  lat: lat
+  lon: lon
+  year: year
+  id: PrimaryKey
   split: {col: test_split, test: true}
-  source_crs: "EPSG:4269 (NAD83) geometry of I_Indicators, reprojected to EPSG:4326"
+  targets: datasets/BLM_AIM_eval/targets.csv
+  source_crs: "EPSG:4269 (NAD83), read from the I_Indicators layer of the LMF geodatabase"
   crs_status: verified
+  notes: split by LMF primary sampling unit (SegmentPolygonID), not spatial blocks; targets chosen in data_cleaning/blm_aim/targets.yaml
+  radius: 22.9

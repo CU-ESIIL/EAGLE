@@ -1,0 +1,9 @@
+column,unit,group,description,why,n_train,n_test,n_nonzero_train,n_nonzero_test,frac_zero
+TotalFoliarCover_pct,%,cover_gap,"share of pin drops whose first hit is plant canopy (any species, live or dead)","overall vegetation cover, the most direct counterpart of lidar canopy returns",4962,4949,4938,4927,0.005
+AH_ShrubCover_pct,%,cover_gap,any-hit cover of shrubs,"woody structure, the main vertical structure on rangelands",4962,4949,4474,4430,0.102
+AH_SagebrushCover_pct,%,cover_gap,any-hit cover of sagebrush species (state lists),sage-grouse habitat indicator; tests whether lidar separates sagebrush from other shrubs,4962,4949,3259,3210,0.347
+GapCover_101_plus_pct,%,cover_gap,share of the two 45.7 m transects lying in gaps between plant canopies (any plant) longer than 1 m (GapCover_101_200 + GapCover_200_plus); NaN on plots without canopy-gap records,canopy openness at a scale 3DEP can partly resolve; erosion and invasion risk indicator,4473,4493,3938,3962,0.108
+Hgt_Woody_Avg_cm,cm,height,mean height of the tallest woody plant at the height stations (NaN when no woody plant),"vertical structure, directly comparable to lidar heights",4553,4557,4553,4557,0.0
+Hgt_Shrub_Avg_cm,cm,height,mean height of the tallest shrub at the height stations (NaN when no shrub),shrub stature without trees; the woody height most plots have,4378,4335,4378,4335,0.0
+Hgt_Herbaceous_Avg_cm,cm,height,mean height of the tallest herbaceous plant at the height stations (NaN when none),"low-stature structure, near the 3DEP vertical noise floor",4868,4851,4868,4851,0.0
+NumSpp_Total_n,count,richness,number of plant species found in the plot (species inventory),plant richness; a biodiversity target not tied to one growth form,4962,4949,4962,4949,0.0

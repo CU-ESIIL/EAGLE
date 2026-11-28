@@ -121,4 +121,8 @@ def _regression(task, X, tr, te, kw, min_count):
     per = pd.DataFrame(rows)
     summary = dict(n_targets=len(per), l2=probe.l2, mean_r2=float(per["r2"].mean()),
                    mean_spearman=float(per["spearman"].mean()))
+    groups = task.meta.get("target_groups") or {}
+    if groups:  # targets of different kinds: report mean R2 per group (r2__<group>), not only the overall mean
+        per.insert(1, "group", per["target"].map(groups))
+        summary.update({f"r2__{g}": float(v) for g, v in per.groupby("group", sort=False)["r2"].mean().items()})
     return summary, per

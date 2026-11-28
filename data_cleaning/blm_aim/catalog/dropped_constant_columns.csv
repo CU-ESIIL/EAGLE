@@ -1,0 +1,15 @@
+column,n_non_null,only_value
+AH_SagebrushCover_Live,24024,0.0
+AH_DuffCover,24024,0.0
+AH_VagrLichenCover,24024,0.0
+AH_CyanobacteriaCover,24024,0.0
+AH_EmbLitterCover,24024,0.0
+AH_InvasiveShrubCover,24024,0.0
+AH_InvasiveSubShrubCover,24024,0.0
+AH_InvasiveSucculentCover,24024,0.0
+AH_InvasiveTreeCover,24024,0.0
+FH_DuffCover,24024,0.0
+FH_VagrLichenCover,24024,0.0
+FH_CyanobacteriaCover,24024,0.0
+FH_EmbLitterCover,24024,0.0
+Hgt_Sagebrush_Live_Avg,0,

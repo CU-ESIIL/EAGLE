@@ -924,3 +924,17 @@ An agent launched tasks that may have completed without the tracking being updat
 - ForPT probe finished all 15 tasks but crashed writing `summary.md` (no `tabulate` in `envs/litept-gpu`); wrote `summary.md` and the unified summary with `envs/eagle-bench`; ForPT column added to the comparison table in `benchmarking_working_doc.md`.
 - lidR job 24522657: r50 done, r100 OOM-killed after 1,320 cookies; resubmitted as 24526193 with `--workers 64 --batch 2`.
 - CLAUDE.md status table and the working doc updated.
+
+## 2026-11-28: BLM AIM ingestion rebuilt as numbered scripts; grouped regression reporting
+
+### Prompt
+
+Review the BLM AIM ingestion against `DATASET_INGESTION.md`; revise it to match the other datasets (numbered scripts, README explaining terms such as PSU and LMF, id and a 22.9 m radius in the registry, keep the split, no target choice or special cases in `tasks.py`). Targets revised by the user to 8 (cover and gap > 1 m, heights, richness), reported per target and as group means instead of one macro-average. Confirm that the re-download only added 2025.
+
+### Actions
+
+- `data_cleaning/blm_aim/`: `01_download.py` (BLM GBP hub item, hashes, item record), `02_extract_plots.py` (NAD83 -> WGS84 via `eagle_als.crs`, units in column names, empty columns dropped, GapCover NaN where no canopy-gap records, derived `GapCover_101_plus`, gap-definition check), `03_filter_split_match_als.py` (filters, `unit_split` by PSU, `match_3dep`, year-gap counts), `04_export.py`, `targets.yaml` (the target decision, with groups), `README.md`, `catalog/`. The exploration notebook is marked superseded.
+- Re-download check: the current item has 24,024 visits (2,275 from 2025); for the 9,233 old rows all indicator values, coordinates, products, `als_site_id` and the split are identical. New eval table 9,911 rows (+678 from 2025).
+- `datasets/BLM_AIM_eval/` (parquet, `targets.csv`, split counts, figures, README) replaces `datasets/BLM_AIM/BLM_AIM_plots.gpkg`. Registry: id `PrimaryKey`, radius 22.9, `targets`.
+- `eagle_als.registry.targets` / `target_groups`; `eagle_bench.tasks` generic `_regression` (BLM special cases removed); `probes._regression` adds `r2__<group>`; `02_linear_probe.py` and `07_unified_summary.py` report groups and per-target R2. Tested with throwaway features.
+- Not done: feature extraction for the new rows / radius and the blm_aim probes (working doc next step 0).
