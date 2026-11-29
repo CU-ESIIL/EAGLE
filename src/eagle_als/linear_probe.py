@@ -3,7 +3,10 @@
 Used by the benchmark (eagle_bench.probes) and by the evaluation during pre-training (eagle_als.probe,
 eagle_als.probe_table), so every probe result in the project comes from the same model and training recipe:
 
-    inputs       standardized with the training rows' mean and SD (constant features left at 0)
+    inputs       standardized with the training rows' mean and SD (constant features left at 0), then optionally
+                 multiplied by a fixed per-column weight (`col_weight`, default none). Scaling a column by c is
+                 the same as dividing its l2 penalty by c^2, so weights let blocks of concatenated features be
+                 penalized fairly (block_weights; reasoning in scripts/baseline_eval/02_linear_probe.py).
     model        y_hat = x @ W + b, one output per class / species / regression target
     loss         multiclass  softmax cross-entropy, class-balanced sample weights n / (K * n_class)
                  multilabel  sigmoid BCE per target, class-balanced per target (n / 2n_pos, n / 2n_neg)
@@ -122,18 +125,30 @@ def _train(linear, Xs, T, w, kind, l2, max_iter):
     return linear
 
 
+def block_weights(*dims):
+    """Column weights 1/sqrt(d_b) for features concatenated from blocks of d_1, d_2, ... columns (in that order).
+
+    After standardization each block then has total variance 1 whatever its width, so every block contributes
+    equally to the probe's implicit similarity between rows and a wide block cannot dominate a narrow one under the
+    shared l2 penalty. Pass the result as `col_weight` to fit / fit_select."""
+    return np.concatenate([np.full(int(d), 1 / np.sqrt(d)) for d in dims]).astype(np.float32)
+
+
 def fit(X, Y, kind, l2, n_classes=None, balanced=True, device="auto", dtype=torch.float32, max_iter=MAX_ITER,
-        init=None):
+        init=None, col_weight=None):
     """Fit one probe with a fixed l2.
 
     X: (n, d) features. Y: multiclass = (n,) integer class indices 0..K-1; multilabel = (n, k) 0/1 with NaN
     for unknown; regression = (n,) or (n, k) floats with NaN for unknown. `init`: a LinearProbe to warm-start from.
+    `col_weight`: (d,) weights applied to the standardized features (see block_weights); None = all 1.
     """
     assert kind in KINDS, kind
     dev = _device(device)
     X = torch.as_tensor(np.asarray(X), dtype=dtype, device=dev)
     mu, sd = X.mean(0), X.std(0, unbiased=False)
     sd = torch.where(sd > 0, sd, torch.ones_like(sd))
+    if col_weight is not None:  # folded into sd, so LinearProbe.scores applies the same weights to new rows
+        sd = sd / torch.as_tensor(np.asarray(col_weight), dtype=dtype, device=dev)
     Xs = (X - mu) / sd
     T, w, k, y_stats = _targets(Y, kind, n_classes, balanced, dev, dtype)
     linear = torch.nn.Linear(X.shape[1], k).to(device=dev, dtype=dtype)

@@ -81,6 +81,18 @@ Suggested order: ForPT / lidR now at min(task radius, 100 m) from the existing c
 SatBird labelled as capped); then the tiled path for BBS and SatBird, first checked on SnapShot (100 m: one cookie vs
 tiles).
 
+## Proposal: OFO features on the whole plot footprint (Claude, 2026-11-29, for review)
+
+Labels stay whole-plot per-hectare summaries (DBH >= 25.4 cm basis); every feature set is computed on the same plot
+polygon instead of a disc. Lidar cookies are UTM-centred on the site (`eagle_als.fetch`), so the polygon is projected to
+the cookie's UTM zone and shifted by the centre: lidR metrics use the points inside it; encoders (ForPT, our LitePT)
+run on the full cookie as context and mean-pool only the points inside the polygon; AlphaEarth averages the 10 m pixels
+inside it; NAIP Clay chips (154-256 m) stay as they are. Generic form: an optional footprint geometry per eval row,
+falling back to the registry radius disc; features keyed by site + footprint instead of site + radius.
+182 of 197 matched plots lie inside their 100 m cookie; 15 need a larger cookie (STEF2018 8 up to 226 m, JLHZ2019 3,
+SJGEO2018, EP2018, SSMT2024 1 each). One Eshom2020 polygon is 20.8 km from its plot coordinates (data error).
+Plot area 0.02-4 ha stays: report results by plot size class, consider area weights in the probe.
+
 ## Feature sets
 
 | model | input | dim | state |
@@ -214,6 +226,10 @@ Details and paths in `CLAUDE.md` (Known data issues).
   `lidr_metrics_delta.sbatch` has the full-run settings as defaults (`--radius-m task --workers 64 --batch 2`) and its
   header says where completion is reported; `scripts/baseline_eval/README.md` has a table of each step's normal command,
   output and "finished when" check.
+
+### 2026-11-29 (NCSA Delta)
+
+- Proposal: OFO features on the whole plot footprint (section above); waiting for the user's decision.
 
 ### 2026-11-28 (NCSA Delta)
 
