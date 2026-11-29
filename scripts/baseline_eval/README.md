@@ -170,6 +170,10 @@ Probe arguments per feature set (`02_linear_probe.py`; location and SatCLIP have
     --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$" --model lidr_std_terrain
     --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$|^terrain_|^n_ground$" --model lidr_std
 
+Add `--with-location` to any of these to measure what the features add beyond location: location alone, the
+features alone and both are probed on the same rows, and `results/<model>+loc/gains.md` gives the gain with a
+bootstrap interval (method and reasoning in the docstring of `02_linear_probe.py`).
+
 `{radius}` is replaced by each task's lidar radius. `02_linear_probe.py` rewrites `results/<model>/summary.*` with
 only the tasks it ran, so always run all tasks of a feature set together.
 

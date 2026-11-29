@@ -961,3 +961,20 @@ meant to run at a fixed 50 m; asked for better documentation of script usage and
   date. `scripts/baseline_eval/README.md` rewritten (design summary, task table linking each dataset's README, feature-set
   descriptions, run table, results pointer to the working doc); old hand-off and check sections removed. Found that the
   lidR features include intensity metrics and `n`/`area` despite the "no intensity" decision: open question in the working doc.
+
+## 2026-11-29: gain beyond location; lidR and location-gain probes submitted
+
+### Prompt
+
+Implement block-scaled "features + location" probing with the reasoning documented in the probing script, then run the
+probes (including lidR) as batch jobs, not on the login node.
+
+### Actions
+
+- `eagle_als.linear_probe`: `col_weight` (default off) and `block_weights`; `eagle_bench.location` (shared RFF);
+  `eagle_bench.probes.evaluate_gain` (same rows, paired cluster bootstrap); `02_linear_probe.py --with-location`
+  (docstring explains same-row comparison, block scaling, bootstrap, interpretation). Synthetic checks passed.
+- Restored the `#SBATCH` lines of `lidr_metrics_delta.sbatch` (lost in this morning's header rewrite).
+- Submitted: lidR r22.9 for blm_aim (24751535); lidR probes with/without terrain, with/without location (24751537/38/40/41,
+  after 24751535); alphaearth_center, naip_clay, forpt with location (24751529/30/31).
+

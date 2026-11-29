@@ -17,8 +17,12 @@ open questions, results and the dated log. Newest first in each log.
    stale (old 12 targets, 9,233 rows, 50 m). To refresh: cookies for the 678 new sites (`03_lidar_sites.py` +
    `run_lidar_cache.sh`); AEF points (`01_extract_aef_ee.py --tasks blm_aim`, resumable); Clay NAIP (`09_fetch_naip_clay.py`,
    new points only); ForPT and lidR at r22.9 (`--radii 22.9`); then probe `--tasks blm_aim` for every model.
-1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim still to run (step 0). Next: linear probe
-   (with and without terrain columns, intensity / `n` / `area` excluded), then gradient boosting.
+1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim submitted 2026-11-29
+   (24751535); probes with and without terrain, with and without location, queued after it (24751537/38/40/41).
+   Then gradient boosting.
+1b. **Gain beyond location** (`02_linear_probe.py --with-location`, 2026-11-29): submitted for alphaearth_center
+   (24751529), naip_clay (24751530), forpt (24751531) and the lidR probes above. When done: gains table in Results
+   (`results/<model>+loc/gains.md`), then AEF + lidar the same way (`--base`, not written yet).
 2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
 4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
@@ -210,6 +214,15 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-29 (NCSA Delta)
 
+- **Gain beyond location implemented** (user request): `--with-location` in `02_linear_probe.py` fits location alone
+  (the same 192 RFF features as `location_rff`), the features alone and both, on the rows that have the features;
+  the concatenation scales each block by 1/sqrt(width) after standardization (equivalent to an l2 of l2 x width per
+  block; reasoning in the script's docstring); 95% intervals from a paired cluster bootstrap over 0.25-degree test
+  cells (500 replicates, probes not refitted). `eagle_als.linear_probe` got an optional `col_weight` (default off,
+  so the pre-training probes are unchanged). Checked on synthetic data: bootstrap metrics with unit weights equal
+  sklearn's; a 0.5 column weight at l2 = 1 equals l2 = 4. SatCLIP is not run with location (it is itself a function
+  of location). Jobs: see next steps 1 / 1b. Also fixed: the lidR sbatch had lost its `#SBATCH` lines in the
+  header rewrite earlier today.
 - **lidR stdmetrics complete** at the task radii: job 24526193 finished 2026-11-25 14:08 (r100: 50,215 cookies in
   1 h 20 min, 11 cookies/s, 64 workers x batch 2), no failed batches. Rows: r15 875, r30 6,061, r50 24,171, r100
   51,533 (the same r15/r30/r100 cookies as ForPT). Every task has a row for each cached cookie except blm_aim (r22.9,
