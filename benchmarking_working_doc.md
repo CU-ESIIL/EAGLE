@@ -22,10 +22,10 @@ open questions, results and the dated log. Newest first in each log.
    features); no feature work needed. The probe jobs submitted 2026-11-29 11:40 (24766939-45, pending) load the registry
    when they start, so their ofo_trees rows will use the new table; check that, else rerun ofo_trees for every model.
 1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim submitted 2026-11-29
-   (24751535); probes with and without terrain, with and without location, queued after it (24751537/38/40/41).
+   (24766938); probes with and without terrain, with and without location, queued after it (24766939/38/40/41).
    Then gradient boosting.
 1b. **Gain beyond location** (`02_linear_probe.py --with-location`, 2026-11-29): submitted for alphaearth_center
-   (24751529), naip_clay (24751530), forpt (24751531) and the lidR probes above. When done: gains table in Results
+   (24766943), naip_clay (24766944), forpt (24766945) and the lidR probes above. When done: gains table in Results
    (`results/<model>+loc/gains.md`), then AEF + lidar the same way (`--base`, not written yet).
 2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
 4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
@@ -231,6 +231,9 @@ Details and paths in `CLAUDE.md` (Known data issues).
   pre-training. Check run (not kept): AEF centre mean R2 0.389 (basal_area 0.46, size_density 0.25, height 0.52);
   lidR r30 0.359 (0.27, 0.32, top height 0.81).
 
+- **Jobs resubmitted smaller** (11:40): the first set (32-180 GB) sat for 4 h with reason None; free memory, not CPUs,
+  is the bottleneck on the CPU partition (mixed nodes have 5-23 GB free). Now lidR 16 cores / 16 GB / 30 min; lidR and
+  AEF probes 8 cores / 8 GB / 2-3 h; NAIP and ForPT 16 cores / 16 GB / 6 h. Still pending (None) after 10 min.
 - **Gain beyond location implemented** (user request): `--with-location` in `02_linear_probe.py` fits location alone
   (the same 192 RFF features as `location_rff`), the features alone and both, on the rows that have the features;
   the concatenation scales each block by 1/sqrt(width) after standardization (equivalent to an l2 of l2 x width per
