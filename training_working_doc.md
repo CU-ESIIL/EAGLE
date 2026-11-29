@@ -288,6 +288,10 @@ without links are cited from memory and not checked.
 
 ## Log
 
+- 2026-11-29: OFO eval table rebuilt (benchmarking doc): `datasets/OFO_trees_eval/ofo_trees_eval.parquet`, 109 plots. New
+  optional registry field `exclude_path`: `registry.eval_sites()` returns it instead of the eval table, and OFO's lists
+  all 287 plots, so `EVAL_SITES` now excludes 287 OFO plots (was the 197 of the old table). OFO is not an in-training
+  eval task.
 - 2026-11-28: BLM AIM eval table rebuilt (benchmarking doc): registry path now `datasets/BLM_AIM_eval/blm_aim_eval.parquet`,
   678 more sites (2025 visits), so `EVAL_SITES` excludes slightly more area from pre-training sampling. Existing
   pre-training runs are unaffected unless their location sample is redrawn.

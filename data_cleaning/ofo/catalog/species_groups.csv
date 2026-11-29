@@ -1,0 +1,67 @@
+species_code,n_trees,conifer,source,fia_common_name
+PSME,14751,True,FIA code (< 300 = softwood),Douglas-fir
+ABCO,12051,True,FIA code (< 300 = softwood),white fir
+CADE27,8994,True,FIA code (< 300 = softwood),incense-cedar
+TSHE,3746,True,FIA code (< 300 = softwood),western hemlock
+PIPO,3358,True,FIA code (< 300 = softwood),ponderosa pine
+NODE3,3323,False,override,
+PILA,2618,True,FIA code (< 300 = softwood),sugar pine
+PIJE,2027,True,FIA code (< 300 = softwood),Jeffrey pine
+ABMA,1876,True,FIA code (< 300 = softwood),California red fir
+QUWI2,1389,False,FIA code (< 300 = softwood),interior live oak
+QUKE,943,False,FIA code (< 300 = softwood),California black oak
+PICO,890,True,FIA code (< 300 = softwood),lodgepole pine
+QUCH2,843,False,FIA code (< 300 = softwood),canyon live oak
+UNK or UNCL,805,,unknown,
+PIRA,679,True,override,
+ALRU2,541,False,FIA code (< 300 = softwood),red alder
+THPL,508,True,FIA code (< 300 = softwood),western redcedar
+PICO3,427,True,FIA code (< 300 = softwood),Coulter pine
+PISI,414,True,FIA code (< 300 = softwood),Sitka spruce
+ARME,381,False,FIA code (< 300 = softwood),Pacific madrone
+ABGR,284,True,FIA code (< 300 = softwood),grand fir
+PREM,241,False,FIA code (< 300 = softwood),bitter cherry
+UMCA,222,False,FIA code (< 300 = softwood),California laurel
+PIPJ,216,True,override,
+JUOC,157,True,FIA code (< 300 = softwood),western juniper
+FRACAL,152,False,override,
+SASC,131,False,override,
+AB,129,True,override,
+PIMO3,124,True,FIA code (< 300 = softwood),western white pine
+POTR5,119,False,FIA code (< 300 = softwood),quaking aspen
+QUDO,107,False,FIA code (< 300 = softwood),blue oak
+SALIX,107,False,override,
+QUAG,107,False,FIA code (< 300 = softwood),California live oak
+PISA2,84,True,FIA code (< 300 = softwood),gray or California foothill pine
+TSME,79,True,FIA code (< 300 = softwood),mountain hemlock
+ARCVISM,78,False,override,
+ACMA3,75,False,FIA code (< 300 = softwood),bigleaf maple
+ABAM,53,True,FIA code (< 300 = softwood),Pacific silver fir
+LAOC,53,True,FIA code (< 300 = softwood),western larch
+RHPU,49,False,override,
+ACCI,39,False,FIA code (< 300 = softwood),vine maple
+CONU4,34,False,FIA code (< 300 = softwood),Pacific dogwood
+CELE,33,False,override,
+QUDE,27,False,override,
+QUEXMO,23,False,override,
+SESE3,20,True,FIA code (< 300 = softwood),redwood
+JUN,19,True,override,
+POBAT,12,False,FIA code (< 300 = softwood),black cottonwood
+UNKNCONIFER or UNCLS,12,True,override,
+PI,11,True,override,
+TABR2,11,True,FIA code (< 300 = softwood),Pacific yew
+AECA,8,False,FIA code (< 300 = softwood),California buckeye
+QUEV,3,False,override,
+PIFL,3,True,override,
+ACRU,2,False,FIA code (< 300 = softwood),red maple
+QUGA4,2,False,FIA code (< 300 = softwood),Oregon white oak
+FRPU7,2,False,override,
+CEALEU,2,False,override,
+AMAL2,2,False,override,
+FRLA,1,False,FIA code (< 300 = softwood),Oregon ash
+CERMONG,1,False,override,
+RHAILI,1,False,override,
+PIEN,1,True,FIA code (< 300 = softwood),Engelmann spruce
+BEOC,1,False,override,
+ABMAS,1,True,override,
+ACNE2,1,False,FIA code (< 300 = softwood),boxelder

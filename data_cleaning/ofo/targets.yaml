@@ -1,0 +1,44 @@
+# Regression targets of the `ofo_trees` benchmark task. THIS FILE IS WHERE THEY ARE CHOSEN.
+#
+# 02_export.py reads it, checks every column exists in the stage-1 table, and writes datasets/OFO_trees_eval/targets.csv
+# (column, group, unit, description, why, train/test counts). The registry entry points at that CSV and
+# eagle_bench.tasks loads whatever it lists. To change the task: edit this file, rerun 02_export.py, rerun the probes.
+#
+# Survey unit: one 30 m disc at the plot centre (0.2827 ha; user, 2026-11-29). All DBH metrics count trees >= 25.4 cm
+# DBH, the smallest threshold every kept plot measured. Results are reported per target and as mean R2 per group.
+#
+# History: 2026-10 first export: basal_area_m2ha (all trees, whole plot) and total_trees (raw count, mostly plot size).
+# 2026-11-29 replaced by the user's list below.
+targets:
+  - column: live_ba_m2ha
+    group: basal_area
+    description: basal area of live trees >= 25.4 cm DBH in the disc
+    why: stand density / biomass proxy; lidar canopy cover and height distribution
+  - column: snag_ba_m2ha
+    group: basal_area
+    description: basal area of dead standing trees >= 25.4 cm DBH in the disc
+    why: mortality (fire, drought, beetles); tests whether structure reveals dead trees
+  - column: conifer_ba_m2ha
+    group: basal_area
+    description: live basal area of softwoods (FIA species code < 300)
+    why: composition; crown shape differs between conifers and broadleaves
+  - column: hardwood_ba_m2ha
+    group: basal_area
+    description: live basal area of hardwoods (broadleaves, many evergreen here, e.g. live oaks, tanoak, madrone)
+    why: composition; complements conifer basal area (the two sum to live basal area minus unknown species)
+  - column: qmd_cm
+    group: size_density
+    description: quadratic mean DBH of live trees >= 25.4 cm (NaN with fewer than 3 such trees)
+    why: average tree size, independent of area
+  - column: large_tree_density_per_ha
+    group: size_density
+    description: live trees with DBH > 75 cm per hectare
+    why: large-tree habitat and old-growth structure
+  - column: live_tree_density_per_ha
+    group: size_density
+    description: live trees >= 25.4 cm DBH per hectare
+    why: stem density; with QMD separates many small from few large trees
+  - column: top_height_m
+    group: height
+    description: mean height of the tallest 100 live trees per hectare (28 in the disc), plots with measured heights
+    why: dominant height, measured most directly by lidar; a check that features see canopy height

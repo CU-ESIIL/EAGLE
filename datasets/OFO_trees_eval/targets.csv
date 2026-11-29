@@ -1,0 +1,9 @@
+column,unit,group,description,why,n_train,n_test,frac_zero
+live_ba_m2ha,m2/ha,basal_area,basal area of live trees >= 25.4 cm DBH in the disc,stand density / biomass proxy; lidar canopy cover and height distribution,79,22,0.01
+snag_ba_m2ha,m2/ha,basal_area,basal area of dead standing trees >= 25.4 cm DBH in the disc,"mortality (fire, drought, beetles); tests whether structure reveals dead trees",77,22,0.071
+conifer_ba_m2ha,m2/ha,basal_area,live basal area of softwoods (FIA species code < 300),composition; crown shape differs between conifers and broadleaves,79,22,0.01
+hardwood_ba_m2ha,m2/ha,basal_area,"live basal area of hardwoods (broadleaves, many evergreen here, e.g. live oaks, tanoak, madrone)",composition; complements conifer basal area (the two sum to live basal area minus unknown species),79,22,0.653
+qmd_cm,cm,size_density,quadratic mean DBH of live trees >= 25.4 cm (NaN with fewer than 3 such trees),"average tree size, independent of area",78,22,0.0
+large_tree_density_per_ha,trees/ha,size_density,live trees with DBH > 75 cm per hectare,large-tree habitat and old-growth structure,79,22,0.218
+live_tree_density_per_ha,trees/ha,size_density,live trees >= 25.4 cm DBH per hectare,stem density; with QMD separates many small from few large trees,79,22,0.01
+top_height_m,m,height,"mean height of the tallest 100 live trees per hectare (28 in the disc), plots with measured heights","dominant height, measured most directly by lidar; a check that features see canopy height",73,22,0.0

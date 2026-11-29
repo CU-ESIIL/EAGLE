@@ -1,0 +1,7 @@
+step,n_plots,dropped
+raw plots,287,0
+"swapped lat/lon fixed (112 plots, none dropped)",287,0
+stem-mapped (>= 90% distinct tree coordinates),279,8
+30 m disc at the plot centre inside the plot polygon (1 m tolerance),142,137
+covered by a 3DEP product,134,8
+|collection year - survey year| <= 3,116,18

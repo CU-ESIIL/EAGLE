@@ -19,6 +19,8 @@
 #                 assumed  = plain lat/lon columns taken to be WGS84 without a documented datum; confirm and update
 #   targets     regression tables: CSV (repo-relative) whose `column` column lists the target columns; written by the
 #               dataset's ingestion from its target decision file (e.g. data_cleaning/blm_aim/targets.yaml)
+#   exclude_path  optional: table (same lat/lon column names) of all the dataset's sites to keep out of pre-training,
+#               when the eval table holds only a subset (e.g. OFO: every plot, not only those with a 30 m disc)
 #   notes       anything a user of the table must know
 #   radius      radius of the area around each point to be analyzed for the benchmark task (meters, default 50); for
 #               plot surveys, the plot radius (BLM AIM: 22.9 m = the 75 ft NRI plot)
@@ -113,14 +115,17 @@ butterflies:
   notes: long table (one row per site visit and species); site key is EAGLE_site_index
 
 ofo_trees:
-  path: datasets/OFO_trees/plots_w_als.parquet
-  lat: plot_lat
-  lon: plot_lon
-  year: survey_year
+  path: datasets/OFO_trees_eval/ofo_trees_eval.parquet
+  lat: lat
+  lon: lon
+  year: year
   id: plot_id
   split: {col: test_split, test: true}
-  source_crs: "EPSG:4326, read from ofo_ground-reference_plots.gpkg"
+  targets: datasets/OFO_trees_eval/targets.csv
+  exclude_path: datasets/OFO_trees_eval/ofo_all_plots.parquet
+  source_crs: "EPSG:4326, read from ofo_ground-reference_plots.gpkg (v5)"
   crs_status: verified
+  notes: one 30 m disc per plot at the plot centre, tree metrics inside it (data_cleaning/ofo); split = OFO's withhold_from_training flag; targets chosen in data_cleaning/ofo/targets.yaml
   radius: 30
 
 blm_aim:

@@ -30,7 +30,7 @@ REPO = Path(__file__).resolve().parents[2]
 PRESETS = {
     "bbs": dict(table=REPO / "datasets/BBS/BBS_train_test.parquet", lat_col="Latitude", lon_col="Longitude"),
     "butterflies": dict(table=REPO / "datasets/butterflies/species_observations.csv", lat_col="lat", lon_col="lon"),
-    "ofo": dict(table=REPO / "datasets/OFO_trees/plots_w_als.gpkg", lat_col="plot_lat", lon_col="plot_lon"),
+    "ofo": dict(table=REPO / "datasets/OFO_trees_eval/ofo_trees_eval.parquet", lat_col="lat", lon_col="lon"),
 }
 
 

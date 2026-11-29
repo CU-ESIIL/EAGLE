@@ -48,8 +48,9 @@ def is_test(df, spec):
 
 
 def eval_sites():
-    """(path, lat_col, lon_col) for every registered table; the format squares.SquareSampler takes."""
-    return [(s["path"], s["lat"], s["lon"]) for s in load_registry().values()]
+    """(path, lat_col, lon_col) for every registered table; the format squares.SquareSampler takes. A table with an
+    `exclude_path` (all of the dataset's sites, same column names) contributes that file instead of the eval table."""
+    return [(s.get("exclude_path", s["path"]), s["lat"], s["lon"]) for s in load_registry().values()]
 
 
 def targets(name):

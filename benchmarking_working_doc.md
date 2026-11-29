@@ -8,8 +8,8 @@ open questions, results and the dated log. Newest first in each log.
 ## Open questions for the user
 
 - **Tiling vs capping for BBS (150 m) and SatBird (300 m)** in a later run (proposal below); this run caps at 100 m.
-- **OFO trees targets (review 2026-11-28):** which plot metrics to keep or replace (see Known data issues). Needs the raw
-  `ofo_ground-reference_{plots,trees}.gpkg`, which are not on Delta (`datasets/raw/OFO_trees` is missing here).
+- **OFO:** the old table `datasets/OFO_trees/plots_w_als.*` is superseded by `datasets/OFO_trees_eval/`; delete it
+  (it stays in git history)? And the OFO download URL/date for `data_cleaning/ofo/README.md`.
 
 ## Next steps
 
@@ -17,6 +17,10 @@ open questions, results and the dated log. Newest first in each log.
    stale (old 12 targets, 9,233 rows, 50 m). To refresh: cookies for the 678 new sites (`03_lidar_sites.py` +
    `run_lidar_cache.sh`); AEF points (`01_extract_aef_ee.py --tasks blm_aim`, resumable); Clay NAIP (`09_fetch_naip_clay.py`,
    new points only); ForPT and lidR at r22.9 (`--radii 22.9`); then probe `--tasks blm_aim` for every model.
+0b. **OFO trees rebuilt 2026-11-29** (109 plots, one 30 m disc each, 8 grouped targets). Its results below are stale.
+   All 109 plots were in the old table, so AEF, NAIP and cookies exist (3 cookies empty, 105 with lidR/ForPT r30
+   features); no feature work needed. The probe jobs submitted 2026-11-29 11:40 (24766939-45, pending) load the registry
+   when they start, so their ofo_trees rows will use the new table; check that, else rerun ofo_trees for every model.
 1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim submitted 2026-11-29
    (24751535); probes with and without terrain, with and without location, queued after it (24751537/38/40/41).
    Then gradient boosting.
@@ -29,6 +33,11 @@ open questions, results and the dated log. Newest first in each log.
    AEF + lidar metrics concatenated (does lidar add anything beyond the satellite embedding?).
 
 ## Decisions (user)
+
+- **OFO survey unit (2026-11-29):** one standardized 30 m disc per plot at the plot centre, metrics from the stem-mapped
+  trees inside it; plots that cannot hold the disc are dropped. Consistent with the other tasks and removes the
+  instability of tiny plots; whole-plot footprints may be considered later. Targets (trees >= 25.4 cm DBH): live,
+  snag, conifer and hardwood basal area; QMD; large-tree (> 75 cm) and live-tree density; top height.
 
 - **Radius (2026-11-12):** one radius per task for every area-based feature set (point-only ones, AEF centre pixel
   and location/SatCLIP, excepted), following the task's `radius` in `datasets/registry.yaml`; tables without one use
@@ -198,7 +207,7 @@ Details and paths in `CLAUDE.md` (Known data issues).
   3.2%, others <= 1.5%), 436 with an empty disc. 1,263 of the flagged cover < 50% of the disc's 5 m cells (edges);
   208 cover >= 90% but are sparse (mostly open water, a real signal), so flagged cookies are not dropped automatically.
   Empty discs give no ForPT / lidR features (`n_no_embedding` in the probe).
-- **OFO trees (review 2026-11-28, not fixed yet):** FOCAL2020's 10 plots have no DBH, so `basal_area_m2ha` = 0 (a
+- **OFO trees (review 2026-11-28; fixed 2026-11-29 by the rebuild, `data_cleaning/ofo/`):** FOCAL2020's 10 plots have no DBH, so `basal_area_m2ha` = 0 (a
   placeholder scored as a true zero) and `total_trees` is NaN. `total_trees` and `trees_s1..s7` are raw counts:
   Spearman 0.83 between `total_trees` and plot area (0.02-4 ha), and the minimum DBH ranges 0-25.4 cm by project, so
   small size classes are missing, not zero, for most plots. The 14 Cambria2021 hyperplots are two rows per centre
@@ -213,6 +222,14 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-29 (NCSA Delta)
+
+- OFO rebuilt with one 30 m disc per plot (user decision): `data_cleaning/ofo/01_build_plots.py`, `02_export.py`,
+  `targets.yaml` -> `datasets/OFO_trees_eval/` (109 plots, train 86 / test 23; 22 test plots per target). Filters:
+  287 -> 279 stem-mapped -> 142 disc fits -> 134 3DEP -> 116 gap <= 3 -> 109 with a target (WADNR2023 has no live/dead).
+  Fixes: PIRA (Monterey pine) was matched to the FIA "bayrumtree"; tanoak and other non-FIA codes classed by hand;
+  3 DBH and 3 height errors. Registry `exclude_path` (new, `eagle_als.registry.eval_sites`) keeps all 287 plots out of
+  pre-training. Check run (not kept): AEF centre mean R2 0.389 (basal_area 0.46, size_density 0.25, height 0.52);
+  lidR r30 0.359 (0.27, 0.32, top height 0.81).
 
 - **Gain beyond location implemented** (user request): `--with-location` in `02_linear_probe.py` fits location alone
   (the same 192 RFF features as `location_rff`), the features alone and both, on the rows that have the features;

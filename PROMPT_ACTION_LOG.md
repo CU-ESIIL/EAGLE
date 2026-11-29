@@ -978,3 +978,21 @@ probes (including lidR) as batch jobs, not on the login node.
 - Submitted: lidR r22.9 for blm_aim (24751535); lidR probes with/without terrain, with/without location (24751537/38/40/41,
   after 24751535); alphaearth_center, naip_clay, forpt with location (24751529/30/31).
 
+
+## 2026-11-29: OFO trees rebuilt as one 30 m disc per plot
+
+### Prompt
+
+Review the OFO trees ingestion and the evaluation metrics; then: targets live, snag, conifer and hardwood basal area,
+average tree size, large-tree density (DBH > 75 cm), top height, live tree density; survey unit one standardized 30 m
+disc per plot (not whole plots, not several discs per plot).
+
+### Actions
+
+- `data_cleaning/ofo/01_build_plots.py` (filters, tree cleaning, species groups, disc metrics, 3DEP match), `02_export.py`,
+  `targets.yaml`, README, `catalog/` -> `datasets/OFO_trees_eval/` (109 plots; README, targets.csv, split counts, figures,
+  `ofo_all_plots.parquet`).
+- Registry entry points at the new table with `targets`; new optional `exclude_path` (all 287 plots excluded from
+  pre-training); `eagle_bench.tasks` ofo_trees uses the generic regression loader; `check_lidar_sources.py` preset updated.
+- `envs/eagle-bench`: openpyxl added by the user (FIA species list).
+- Check probes (AEF, lidR) on the new task run and deleted; docs updated (both working docs, CLAUDE.md).

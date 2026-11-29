@@ -193,14 +193,9 @@ def _regression(name, table, description, query=None):
 task("blm_aim")(lambda: _regression("blm_aim", "blm_aim", "BLM AIM LMF rangeland plots: cover (%), heights (cm), species richness"))
 
 
-OFO_TARGETS = ["basal_area_m2ha", "total_trees"]
-
-
-@task("ofo_trees")
-def _ofo():
-    df, spec, is_test = _table("ofo_trees", query="product_name_AWS.notna()")
-    return Task("ofo_trees", "regression", _std(df, spec, is_test), df[OFO_TARGETS],
-                "Open Forest Observatory plots: basal area (m2/ha) and tree count per plot")
+# targets are chosen in data_cleaning/ofo/targets.yaml (-> datasets/OFO_trees_eval/targets.csv); one 30 m disc per plot
+task("ofo_trees")(lambda: _regression("ofo_trees", "ofo_trees", "Open Forest Observatory plots, 30 m disc: basal area by "
+                                      "status and group (m2/ha), tree size and density, top height (m)"))
 
 
 # Lidar features use the task's disc radius capped at the cached cookie's radius (decision 2026-11-12: 100 m for this
