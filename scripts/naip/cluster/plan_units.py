@@ -2,7 +2,7 @@
 
 Examples
   # demand-driven: only the cells containing our plots (+1 ring), newest lidar only
-  python plan_units.py units.parquet --points-file ../../../datasets/OFO_trees/plots_w_als.gpkg --k-ring 1
+  python plan_units.py units.parquet --points-file ../../../datasets/raw/OFO_trees/ofo_ground-reference_plots.gpkg --k-ring 1
   # sparse wall-to-wall first pass (every 3rd cell in each direction), then refine_plan.py fills in
   python plan_units.py units.parquet --stride 3
   # one state / box

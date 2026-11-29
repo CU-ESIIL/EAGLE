@@ -23,7 +23,7 @@ src/eagle_als/coreg/lookup.py  CalibrationDB(DB).lookup(lat, lon)  -> JSON-able 
 ```bash
 cd scripts/naip/cluster
 # (a) demand-driven: only cells containing our plots (+1 ring), newest lidar only -- do this first
-python plan_units.py $W/units.parquet --points-file ../../../datasets/OFO_trees/plots_w_als.gpkg --k-ring 1 --newest-only
+python plan_units.py $W/units.parquet --points-file ../../../datasets/raw/OFO_trees/ofo_ground-reference_plots.gpkg --k-ring 1 --newest-only
 # (b) sparse wall-to-wall first pass (every 3rd cell each way), later refine
 python plan_units.py $W/units.parquet --stride 3 --newest-only
 # submit (edit PY/env in slurm_node.sbatch for the cluster; WORKERS x JOBS ~ 128)

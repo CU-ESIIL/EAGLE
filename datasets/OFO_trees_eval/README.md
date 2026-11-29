@@ -9,7 +9,8 @@ so labels share the footprint of the lidar and satellite features (registry radi
 - Split: OFO's own `withhold_from_training` flag, kept as published: 86 train, 23 test plots (test share 0.21, so
   `validate_datasets.py` warns). No train and test plots lie within 500 m of each other.
 
-Built by `data_cleaning/ofo/` from the OFO ground-reference GeoPackages (layers `*_v5`). Every cleaning decision and the
+Built by `data_cleaning/ofo/` from the OFO ground-reference GeoPackages (layers `*_v5`; Zenodo record 22731179,
+downloaded 2026-09-14). Every cleaning decision and the
 filter counts are in `data_cleaning/ofo/README.md`.
 
 ## Files

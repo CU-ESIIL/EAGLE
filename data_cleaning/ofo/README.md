@@ -6,7 +6,7 @@ Open Forest Observatory (OFO) ground-reference data: plot polygons with metadata
 `ofo_ground-reference_plots_v5` (287 plots) and `ofo_ground-reference_trees_v5` (64,295 trees), plus the FIA tree species
 list v9.5 (2024-10; https://research.fs.usda.gov/programs/fia/forestdefinitions). Copied by the user to
 `datasets/raw/OFO_trees/` on 2026-11-28 (gitignored); sizes and SHA-256 in `catalog/source_files.csv`.
-TODO (user): the OFO download URL and date of the GeoPackages.
+The GeoPackages were downloaded on 2026-09-14 from Zenodo, https://zenodo.org/records/22731179.
 
 CRS: both GeoPackages are EPSG:4326 (read from the files). `plot_lat`/`plot_lon` were swapped for 112 plots
 (`plot_lat` < -90); fixed. `catalog/crs_check.csv` after the fix: all 287 inside the US box.
@@ -19,7 +19,7 @@ pixi run --manifest-path envs/eagle-bench python data_cleaning/ofo/02_export.py 
 ```
 
 Targets are chosen in `targets.yaml`; after editing it rerun `02_export.py` and the probes.
-`create_ofo_eval_task.ipynb` is the original exploration (superseded; it made `datasets/OFO_trees/plots_w_als.*`).
+`create_ofo_eval_task.ipynb` is the original exploration (superseded; its table `datasets/OFO_trees/plots_w_als.*` was deleted 2026-11-29 and remains in git history).
 
 ## Survey unit and filters
 

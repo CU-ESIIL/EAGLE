@@ -8,8 +8,6 @@ open questions, results and the dated log. Newest first in each log.
 ## Open questions for the user
 
 - **Tiling vs capping for BBS (150 m) and SatBird (300 m)** in a later run (proposal below); this run caps at 100 m.
-- **OFO:** the old table `datasets/OFO_trees/plots_w_als.*` is superseded by `datasets/OFO_trees_eval/`; delete it
-  (it stays in git history)? And the OFO download URL/date for `data_cleaning/ofo/README.md`.
 
 ## Next steps
 
@@ -222,6 +220,8 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-29 (NCSA Delta)
+
+- Old OFO table `datasets/OFO_trees/plots_w_als.*` deleted by the user; OFO source recorded (Zenodo 22731179, 2026-09-14).
 
 - OFO rebuilt with one 30 m disc per plot (user decision): `data_cleaning/ofo/01_build_plots.py`, `02_export.py`,
   `targets.yaml` -> `datasets/OFO_trees_eval/` (109 plots, train 86 / test 23; 22 test plots per target). Filters:
