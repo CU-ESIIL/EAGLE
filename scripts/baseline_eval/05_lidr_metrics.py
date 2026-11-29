@@ -22,10 +22,11 @@ For each batch of cookies: crop to the disc, drop noise points (classes 7, 18), 
 scripts/baseline_eval/lidr_metrics.R in the lidR pixi env (envs/lidr), and save
 <out>/r<radius>/part_*.parquet (one row per als_site_id; see the R script for the columns).
 Memory: 100 m cookies have up to ~1M points; 92 workers x batch 10 was OOM-killed in 180 GB, 64 x 2 worked.
-Probe with and without the terrain columns ({radius} = each task's lidar radius):
+Probe with and without the terrain columns ({radius} = each task's lidar radius). Intensity metrics (i*), n and area are
+stored but excluded from the probe (uncalibrated across collections / pulse density; decision 2026-11-29):
 
-    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --model lidr_std_terrain
-    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --exclude "^terrain_|^n_ground$" --model lidr_std
+    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$" --model lidr_std_terrain
+    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$|^terrain_|^n_ground$" --model lidr_std
 """
 
 import argparse

@@ -97,7 +97,7 @@ documented in its cleaning README. The OFO measurements are under review (workin
 | SatCLIP L10 / L40 | location embedding | what satellite images typically look like around that position | 256 | point | `08_satclip_probe.py` | `results/satclip_l10/`, `satclip_l40/` |
 | Clay v1.5 on NAIP | aerial-image embedding | 1 m aerial photos of the area | 1024 | disc | `09_fetch_naip_clay.py` | `results/naip_clay/` |
 | ForPT | lidar embedding (pretrained point-cloud model) | 3D structure of the lidar points | 1008 | disc ≤ 100 m | `04_embed_forpt.py` | `results/forpt/` |
-| lidR stdmetrics (+ terrain) | derived lidar metrics (hand-designed) | height distribution, canopy cover, returns, terrain | 56 + 8 | disc ≤ 100 m | `05_lidr_metrics.py` | not probed yet |
+| lidR stdmetrics (+ terrain) | derived lidar metrics (hand-designed) | height distribution, canopy cover, returns, terrain | 41 + 8 | disc ≤ 100 m | `05_lidr_metrics.py` | not probed yet |
 
 - **AlphaEarth Foundations (AEF)** (Google DeepMind, 2025) is a *satellite-image embedding*. Google computed, for every
   10 m pixel on Earth and each year from 2017, a 64-number summary of that pixel's year of observations from optical and
@@ -137,9 +137,9 @@ documented in its cleaning README. The OFO measurements are under review (workin
   share of points above 2 m and above the mean (a canopy-cover proxy), cumulative height profile, share of first to
   fifth returns, share of ground points. We add terrain from the ground points (elevation mean and range, slope, north-
   and east-facing aspect, ruggedness TRI, relative position TPI, from a 2 m terrain model) and the ground point count.
-  Probed with and without the terrain columns. The 56 stdmetrics also include 13 laser *intensity* metrics (`i*`) and
-  the point count `n` / `area`, which depend on the sensor and flight more than on the vegetation; whether to exclude
-  them is an open question in the working doc. Script: `lidr_metrics.R`, run in batches by `05_lidr_metrics.py`.
+  Probed with and without the terrain columns. The stored files also hold 13 laser *intensity* metrics (`i*`) and the
+  point count `n` / `area`; these depend on the sensor and flight more than on the vegetation, so the probe leaves them
+  out (`--exclude`, below; decision 2026-11-29). Script: `lidr_metrics.R`, run in batches by `05_lidr_metrics.py`.
 
 ## Running (NCSA Delta)
 
@@ -167,8 +167,8 @@ Probe arguments per feature set (`02_linear_probe.py`; location and SatCLIP have
     --points datasets/raw/aef/points_ee --pooling center --model alphaearth_center
     --naip-clay $W/naip_clay --model naip_clay
     --embeddings '$W/embeddings/forpt/r{radius}_z' --model forpt
-    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --model lidr_std_terrain
-    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^terrain_|^n_ground$" --model lidr_std
+    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$" --model lidr_std_terrain
+    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$|^terrain_|^n_ground$" --model lidr_std
 
 `{radius}` is replaced by each task's lidar radius. `02_linear_probe.py` rewrites `results/<model>/summary.*` with
 only the tasks it ran, so always run all tasks of a feature set together.

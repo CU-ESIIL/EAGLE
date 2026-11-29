@@ -11,13 +11,6 @@ open questions, results and the dated log. Newest first in each log.
 - **OFO trees targets (review 2026-11-28):** which plot metrics to keep or replace (see Known data issues). Needs the raw
   `ofo_ground-reference_{plots,trees}.gpkg`, which are not on Delta (`datasets/raw/OFO_trees` is missing here).
 
-- **lidR features: intensity and point count (found 2026-11-29).** The decision of 2026-11-10 says "no intensity", but
-  `lidr_metrics.R` passes Intensity to `stdmetrics`, so the 56 stdmetrics columns include 13 intensity metrics
-  (`itot`, `imax`, `imean`, `isd`, `iskew`, `ikurt`, `ipground`, `ipcumzq10..90`) plus `n` (points in the disc) and
-  `area`. Intensity is uncalibrated across 3DEP collections and `n` mostly measures pulse density, so both can carry
-  acquisition rather than ecology. Proposal: probe without them (`--exclude "^i|^n$|^area$"`, plus the terrain
-  exclusion for the no-terrain variant); no recompute is needed. Confirm before the lidR probes.
-
 ## Next steps
 
 0. **BLM AIM rebuilt 2026-11-28** (9,911 rows: +678 from 2025; radius 22.9 m; 8 grouped targets). Its results below are
@@ -25,7 +18,7 @@ open questions, results and the dated log. Newest first in each log.
    `run_lidar_cache.sh`); AEF points (`01_extract_aef_ee.py --tasks blm_aim`, resumable); Clay NAIP (`09_fetch_naip_clay.py`,
    new points only); ForPT and lidR at r22.9 (`--radii 22.9`); then probe `--tasks blm_aim` for every model.
 1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim still to run (step 0). Next: linear probe
-   (with and without terrain columns), then gradient boosting.
+   (with and without terrain columns, intensity / `n` / `area` excluded), then gradient boosting.
 2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
 4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
@@ -53,6 +46,11 @@ open questions, results and the dated log. Newest first in each log.
   analysis disc, with and without a few terrain metrics (elevation, slope, aspect from ground points; TWI from a
   provider). No intensity, no GEDI simulation. Probes: linear and gradient boosting. `lidRmetrics` (Tompalski et al.)
   is a later candidate. Reason: standard feature sets over custom code.
+- **lidR probe features (2026-11-29):** the stored lidR features include 13 intensity metrics (`i*`), `n` and `area`
+  (`lidr_metrics.R` passes Intensity to `stdmetrics`). They are excluded at probe time, since intensity is uncalibrated
+  across 3DEP collections and `n` mostly measures pulse density; no recompute. With terrain:
+  `--exclude "^i|^n$|^area$"`; without: `--exclude "^i|^n$|^area$|^terrain_|^n_ground$"`. That leaves 41 stdmetrics
+  (+ 8 terrain columns).
 - **NAIP imagery (2026-11-11):** Clay v1.5 NAIP embeddings, averaged over a disc of the task's radius; nothing but the
   pooled vector per point is stored. DINOv3-Sat is a possible later option.
 - **Official implementations (2026-11-11):** use the authors' code (ForPT, SatCLIP), cloned or installed outside the
