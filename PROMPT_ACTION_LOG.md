@@ -957,3 +957,7 @@ meant to run at a fixed 50 m; asked for better documentation of script usage and
 - `scripts/baseline_eval/README.md`: table of each step's normal command, output and "finished when" check.
 - Working doc (feature-set table, next steps, log) and CLAUDE.md status updated.
 
+- Follow-up prompt: improve the documentation of each baseline feature set and task; the baseline_eval README was out of
+  date. `scripts/baseline_eval/README.md` rewritten (design summary, task table linking each dataset's README, feature-set
+  descriptions, run table, results pointer to the working doc); old hand-off and check sections removed. Found that the
+  lidR features include intensity metrics and `n`/`area` despite the "no intensity" decision: open question in the working doc.

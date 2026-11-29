@@ -1,128 +1,151 @@
-# Baseline evaluation: AlphaEarth embeddings + linear probes
+# Baseline benchmark: frozen features + linear probe
 
-Scores frozen embeddings with a linear probe on the whole benchmark suite, as a reference for the lidar
-encoder. First baseline: **AlphaEarth Foundations (AEF) annual embeddings** (64-d, 10 m, 2017-2025). Reusable
-code is in `src/eagle_bench/` (see its README); scripts here only wire it together.
+This folder scores existing feature sets (satellite, aerial-image and location embeddings; standard lidar metrics; a
+published lidar encoder) on the EAGLE evaluation tasks. The scores are the reference that the EAGLE lidar encoder
+has to beat. Reusable code is in [`src/eagle_bench/`](../../src/eagle_bench/README.md); the scripts here wire it
+together. **Current progress, results and open questions: [`benchmarking_working_doc.md`](../../benchmarking_working_doc.md).**
 
-**Status: extracted for all 15 tasks, centre pixel, through Google Earth Engine (2026-11-10); probe rerun with the torch probe 2026-11-12** (results in
-`results/alphaearth_center/`). The COG route below was only run for NLCD (`results/alphaearth/`, disc and centre).
+## Benchmark design
 
-## Scripts: how to run them and how to tell they finished (NCSA Delta)
+- **Tasks.** Ecological field datasets, each a table of labelled locations in the contiguous US matched to a 3DEP
+  airborne lidar collection made within 3 years of the survey (the rule in
+  [`data_cleaning/DATASET_INGESTION.md`](../../data_cleaning/DATASET_INGESTION.md)). Every table is registered in
+  [`datasets/registry.yaml`](../../datasets/registry.yaml) (paths, columns, split, radius). Pre-training never samples
+  within 500 m of a registered site. Loaders: `eagle_bench.tasks` (`load_task(name)`). There are 15 tasks from 10 datasets,
+  of three kinds:
+  - multiclass: vegetation or land-cover class; scored by balanced accuracy (also macro F1, accuracy);
+  - multilabel: species occurrence or occupancy, one binary target per species; scored by mean AUROC (also mean AP);
+  - regression: plot measurements; scored by R2 per target (also Spearman, RMSE). BLM AIM reports a mean R2 per
+    target group, never one mean over all its targets.
+- **Splits.** Each dataset's stored train/test split, never re-split here. Usually it is a spatial hold-out: whole
+  0.25° blocks go to test (`eagle_als.splits`, test share 0.5). Exceptions: VegBench uses its published split, SatBird
+  keeps its own split, and BLM AIM splits by sampling unit (PSU). Validation splits, where they exist, are not used.
+- **Class-set scenarios** (`--min-counts`, default 20 and 1). A class or species is scored only if it has at least
+  this many rows in both train and test: 20 gives the stable classes, 1 gives all classes. Regression tasks run once.
+- **Area per location (radius).** Every table has an analysis radius in the registry (the plot radius for plot
+  surveys, else a value chosen per dataset, default 50 m). Area-based features (NAIP, lidar) are pooled over a disc
+  of that radius. Point features (AlphaEarth centre pixel, location, SatCLIP) use the point. Lidar features are capped at
+  the cached cookie's 100 m radius (`eagle_bench.tasks.lidar_radius`), so on BBS (150 m) and SatBird (300 m) lidar sees
+  a smaller area than NAIP.
+- **Probe.** One probe for every feature set: `eagle_als.linear_probe`, a single torch `nn.Linear` on standardized
+  features, fitted with full-batch L-BFGS. Loss: class-balanced softmax (multiclass), per-target sigmoid (multilabel),
+  squared error (regression). The L2 penalty (1e2 to 1e-5) is chosen by 3-fold CV on train. The pre-training
+  evaluation uses the same probe. A gradient-boosting probe for the lidar metrics is planned.
+- **Missing features.** Rows without a feature vector (no cached cookie, empty lidar disc, masked pixel, outside NAIP)
+  are dropped from both train and test for that feature set and counted in `n_no_embedding`. Feature sets are
+  therefore scored on slightly different row subsets; check `n_no_embedding` before comparing small differences. NaN
+  features in rows that do have a vector are filled with the train median.
+- **Lidar input.** One cached 100 m-radius cookie per site (`als_site_id`), read from the 3DEP EPT with noise classes
+  7/18 removed and height above ground added (`eagle_als.fetch`, `eagle_als.cache`). Cookies at collection edges may be
+  partly or wholly empty (QC: `10_cookie_qc.py`; see Known data issues in the working doc).
 
-`$W = /work/hdd/bjud/sammlapp/benchmarking`. Every script is resumable (rerun the same command; finished items are
-skipped). The sbatch wrappers carry the settings of the last full run, so **run them without extra arguments for the
-normal job**; extra arguments go to the Python script and override the defaults. Each wrapper's log is
-`$W/logs/<job-name>-<jobid>.out` and ends with `[<name>_delta] <date> done` when the script returned without error
-(check `sacct -j <jobid>` too). The header of each file has the details.
+## Tasks
+
+Row counts are train / test rows that have a label (from the AlphaEarth probe; lidar-based features cover fewer rows).
+Radius: registry radius, with the lidar radius in brackets where it is capped.
+
+| task | dataset (details) | kind | train / test | target | radius (m) |
+|---|---|---|---|---|---|
+| `nlcd` | NLCD 2021 accuracy-assessment points ([README](../../datasets/NLCD_eval/README.md)) | multiclass | 443 / 449 | NLCD Level II class (15; 8 with >= 20 per split), class-balanced subset | 15 |
+| `lfrdb_ecosys` | LANDFIRE Reference Database plots ([README](../../datasets/LFRDB_eval/README.md)) | multiclass | 4,041 / 3,986 | ecological system (112; 22) | 50 |
+| `lfrdb_nvc_group` | same | multiclass | 4,041 / 3,985 | NVC group (114; 27) | 50 |
+| `nps_vmi_macrogroup` | NPS Vegetation Mapping Inventory plots ([README](../../datasets/NPS_VMI/README.md)) | multiclass | 3,441 / 2,667 | NVC macrogroup (57; 24) | 30 |
+| `nps_vmi_group` | same | multiclass | 3,441 / 2,667 | NVC group (96; 23) | 30 |
+| `vegbench_formation` | VegBench survey plots ([cleaning README](../../data_cleaning/vegbench/README.md)) | multiclass | 6,163 / 3,277 | USNVC formation (16; 11) | 50 |
+| `vegbench_division` | same | multiclass | 6,163 / 3,277 | USNVC division (21; 16) | 50 |
+| `vegbench_macrogroup` | same | multiclass | 6,163 / 3,277 | USNVC macrogroup (38; 27) | 50 |
+| `vegbench_group` | same | multiclass | 6,163 / 3,277 | USNVC group (73; 41) | 50 |
+| `bbs_occurrence` | North American Breeding Bird Survey route-years ([notebooks](../../data_cleaning/bbs/)) | multilabel | 6,450 / 6,484 | 670 species, count > 0 | 150 (lidar 100) |
+| `butterflies_occurrence` | butterfly count sites ([notebook](../../data_cleaning/butterflies/)) | multilabel | 136 / 129 | 387 species, any record at the site | 50 |
+| `snapshot_usa_occurrence` | SnapShot USA camera-trap locations ([README](../../datasets/SNAPSHOT_USA_eval/README.md)) | multilabel | 1,595 / 1,814 | 159 species occupancy | 100 |
+| `satbird_winter_occupancy` | SatBird eBird hotspots, US winter ([README](../../datasets/SATBIRD_USA_winter_eval/README.md)) | multilabel | 34,327 / 6,187 | 587 species occupancy | 300 (lidar 100) |
+| `blm_aim` | BLM AIM Landscape Monitoring Framework plots ([README](../../datasets/BLM_AIM_eval/README.md)) | regression | 4,962 / 4,949 | 8 targets in groups cover_gap, height, richness | 22.9 |
+| `ofo_trees` | Open Forest Observatory field plots ([notebook](../../data_cleaning/ofo/)) | regression | 146 / 51 | basal area (m²/ha), tree count | 30 |
+
+BBS, butterflies and OFO trees have no dataset README yet; their ingestion is in the linked notebooks. VegBench is
+documented in its cleaning README. The OFO targets are under review (working doc, open questions).
+
+## Baseline feature sets
+
+| feature set | input | dim | area | script | results |
+|---|---|---|---|---|---|
+| AlphaEarth Foundations | annual satellite embedding, centre pixel | 64 | point | `01_extract_aef_ee.py` | `results/alphaearth_center/` |
+| Location (RFF) | lat/lon | 192 | point | `06_location_baseline.py` | `results/location_rff/` |
+| SatCLIP L10 / L40 | lat/lon | 256 | point | `08_satclip_probe.py` | `results/satclip_l10/`, `satclip_l40/` |
+| Clay v1.5 NAIP | aerial-image chip embeddings | 1024 | task disc | `09_fetch_naip_clay.py` | `results/naip_clay/` |
+| ForPT | 3DEP point cloud (xyz) | 1008 | task disc, ≤ 100 m | `04_embed_forpt.py` | `results/forpt/` |
+| lidR stdmetrics (+ terrain) | 3DEP point cloud | 56 + 8 | task disc, ≤ 100 m | `05_lidr_metrics.py` | not probed yet |
+
+- **AlphaEarth Foundations (AEF)** (Google DeepMind, 2025): 64-d annual embeddings at 10 m, trained on Sentinel-1/2,
+  Landsat, GEDI, DEM, climate and geotagged text; dataset `GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL`. Sampled at each point
+  through Earth Engine (project `eagle-lidar`). Year = survey year clipped to 2017-2025, so pre-2017 surveys use 2017
+  imagery; `frac_year_clipped` is reported per task. How much of its score is geography is still open (diagnostics
+  plan in the working doc). `01_extract_aef.py` is
+  an alternative that reads the public COGs on Source Cooperative (about 1 TB for all tasks). It was used only to
+  validate the Earth Engine values on NLCD (cosine similarity median 1.000; `results/alphaearth/`).
+- **Location, random Fourier features**: the point on the unit sphere projected on 32 random directions at each of the
+  10, 30, 100, 300, 1,000 and 3,000 km scales, `cos(w·xyz + b)` (192 features). It measures how much of a task is predictable from position alone under
+  the same split. Any other feature set's margin over this baseline is what it adds beyond geography.
+- **SatCLIP** (Klemmer et al. 2023, [microsoft/satclip](https://github.com/microsoft/satclip)): a location encoder
+  trained contrastively against Sentinel-2 images; L10 and L40 are the spherical-harmonic degrees (coarse vs fine).
+  Official package and the Hugging Face checkpoints; input (lon, lat).
+- **Clay v1.5 NAIP**: precomputed Clay embeddings of 256 × 256 px NAIP chips (256 m at 1 m resolution, about 154 m
+  at 60 cm), averaged over the task disc. Year = NAIP year nearest the survey year (2010-2021). Discs smaller than
+  about 150 m return the chip under the point, which is not centred on it. Files are streamed and dropped; only the
+  pooled vector per point is kept. Details: `src/eagle_bench/naip_clay.py` and the script's docstring.
+  (`results/naip_clay_nlcd/` is an earlier NLCD-only trial.)
+- **ForPT** (Yue et al. 2026, arXiv:2609.24787, [prs-eth/ForPT](https://github.com/prs-eth/ForPT)): a self-supervised LitePT-S encoder
+  pretrained on dense forest scans (ALS/ULS/MLS). The frozen teacher backbone (`epoch_30.pth`) is applied as in ForPT's
+  linear-probe configs: xyz only, centred, 5 cm grid, all five encoder stages up-cast, concatenated and averaged over
+  points. 3DEP (2-30 pts/m², mostly not forest) is far from its training domain. Details: `src/eagle_bench/forpt.py`.
+- **lidR stdmetrics** (Roussel et al. 2020): `lidR::stdmetrics` on height above ground in the task disc (`dz = 1`,
+  `th = 2`), plus terrain from the ground points (2 m TIN DTM: mean and range of elevation, slope, northness,
+  eastness, TRI, TPI) and `n_ground`. It is probed with and without the terrain columns. The stdmetrics include 13
+  intensity metrics (`i*`) and the point count `n` / `area`, which depend on the collection (sensor, density); see the
+  working doc for whether to exclude them. Script: `lidr_metrics.R`, called in batches by `05_lidr_metrics.py`.
+
+## Running (NCSA Delta)
+
+`$W = /work/hdd/bjud/sammlapp/benchmarking` (large data, never in git). Run from the repo root with
+`PYTHONPATH=src`; environments are pixi envs under `envs/` (CLAUDE.md). Every script is resumable: rerun the same
+command and finished items are skipped. The sbatch wrappers carry the settings of the last full run, so **run them
+without extra arguments for the normal job**. Extra arguments go to the Python script and override the defaults.
+Each wrapper's log is `$W/logs/<job-name>-<jobid>.out` and ends with `[<name>_delta] <date> done` when the script
+returned without error (check `sacct -j <jobid>` too). The header of each file has the details.
 
 | step | command (normal run) | output | finished when |
 |---|---|---|---|
 | site table | `python 03_lidar_sites.py --out $W/als_cache/sites.parquet` | `sites.parquet` | prints site counts |
 | cookie cache | `BENCH=$W WORKERS=64 bash run_lidar_cache.sh --max-hours 7` (tmux) | `$W/als_cache/cookies` | manifest has no pending sites (`read_manifest(...).status.value_counts()`) |
 | cookie QC | `10_cookie_qc.py --cache $W/als_cache --workers 28` | `qc_r50.parquet` | prints flagged counts |
+| AlphaEarth | `01_extract_aef_ee.py --project eagle-lidar` | `$W/aef/points_ee` | prints per-task counts; rerun extracts nothing |
+| Clay NAIP | `09_fetch_naip_clay.py --out $W/naip_clay --workers 16` | `$W/naip_clay/pooled/<task>.parquet` | prints per-task coverage |
 | ForPT | `sbatch -p gpuA100x4 -t 16:00:00 embed_forpt_delta.sbatch` (task radii by default) | `$W/embeddings/forpt/r<R>_z` | log `forpt-embed-<job>.out` ends with `done` |
 | lidR stdmetrics | `sbatch lidr_metrics_delta.sbatch` (task radii, 64 workers x batch 2) | `$W/features/lidr_stdmetrics/r<R>` | log `lidr-metrics-<job>.out` ends with `done`, no `batch ... failed` lines |
-| Clay NAIP | `09_fetch_naip_clay.py --out $W/naip_clay --workers 16` | `$W/naip_clay/pooled/<task>.parquet` | prints per-task coverage |
-| probe | `sbatch probe_delta.sbatch --embeddings '<dir>/r{radius}' --model <name>` (all tasks) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
+| probe | `sbatch probe_delta.sbatch <args>` (all tasks of one model per job) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
+| combined table | `07_unified_summary.py` (also run by every probe) | `results/summary.md` | |
 
-Radii: area-based features use each table's `radius` in `datasets/registry.yaml`, capped at 100 m (`--radius-m task`,
-now the default of 04 and 05). A numeric `--radius-m` computes that disc for every site into the same `r<R>` dirs: only
-for experiments, with a separate `--out`. After a registry radius changes, run only the new radius: `--radii <R>`.
+Probe arguments per feature set (`02_linear_probe.py`; location and SatCLIP have their own scripts, `06_` and `08_`):
 
-### Earth Engine route (recommended)
+    --points datasets/raw/aef/points_ee --pooling center --model alphaearth_center
+    --naip-clay $W/naip_clay --model naip_clay
+    --embeddings '$W/embeddings/forpt/r{radius}_z' --model forpt
+    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --model lidr_std_terrain
+    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^terrain_|^n_ground$" --model lidr_std
 
-The COGs are band-interleaved: each of the 64 bands is a separate ~0.5 MB zstd block of 1024 x 1024 px, so one
-pixel's vector costs ~32 MB and the whole suite ~1.07 TB (33,464 blocks, ~5 h at the 2 blocks/s measured on
-CyVerse). Earth Engine returns only the sampled pixels: all 95,410 points in ~7 min.
+`{radius}` is replaced by each task's lidar radius. `02_linear_probe.py` rewrites `results/<model>/summary.*` with
+only the tasks it ran, so always run all tasks of a model together.
 
-    earthengine authenticate --auth_mode=notebook        # once per machine
-    python scripts/baseline_eval/01_extract_aef_ee.py --project eagle-lidar
-    python scripts/baseline_eval/02_linear_probe.py --points datasets/raw/aef/points_ee --pooling center \
-        --model alphaearth_center --n-jobs 4
+Radii: `04` and `05` default to `--radius-m task`. A numeric `--radius-m` computes that disc for every site into the
+same `r<R>` dirs, so use it only for experiments and with a separate `--out`. After a registry radius changes, run
+only the new radius with `--radii <R>`. Adding a dataset: site table, cookie cache, then each feature script; all of
+them skip what is already done.
 
-Validated against the COG extraction: cosine similarity median 1.000 over the 892 NLCD points (5th percentile
-0.988), same image year for every point, which also settles the orientation check below. No point was masked
-and none needed a year other than its (clipped) survey year.
+## Results
 
-### Clay v1.5 NAIP embeddings (`09_fetch_naip_clay.py`)
-
-Pre-computed 1024-d embeddings of 256 x 256 px NAIP chips (256 m at 1 m, ~154 m at 60 cm), averaged over a disc around each point with a radius per task (`radius` in `datasets/registry.yaml`). Run procedure for another machine: CLAUDE.md, section "Runbook: Clay NAIP embeddings". Files are read whole and dropped; only the pooled
-embedding per point is kept (`pooled/<task>.parquet`). Details in `src/eagle_bench/naip_clay.py` and the working doc.
-
-## Tasks (16 entries, 10 datasets)
-
-| task | kind | rows (train/test) | label | notes |
-|---|---|---|---|---|
-| `nlcd` | multiclass | 892 | NLCD Level II class | class-balanced subset |
-| `lfrdb_ecosys`, `lfrdb_nvc_group` | multiclass | 8,027 | LFRDB ecological system / NVC group | |
-| `nps_vmi_macrogroup`, `nps_vmi_group` | multiclass | 6,108 | NVC macrogroup / group | |
-| `vegbench_formation`, `_division`, `_macrogroup`, `_group` | multiclass | 9,440 | USNVC level | published split, `val` unused |
-| `bbs_occurrence` | multilabel | 12,934 route-years | 670 species, count > 0 | |
-| `butterflies_occurrence` | multilabel | 265 sites | 387 species, any record | site level, year = mean survey year |
-| `snapshot_usa_occurrence` | multilabel | 3,409 locations | 159 species (39 with >= 20 locations per split) | `SNAPSHOT_USA_eval` |
-| `satbird_winter_occupancy` | multilabel | 40,514 hotspots (SatBird train + test; val unused) | 587 species (467 with >= 20 hotspots per split) | `SATBIRD_USA_winter_eval`; year 2022 |
-| `blm_aim` | regression | 9,911 | 8 targets in groups cover_gap / height / richness (`datasets/BLM_AIM_eval/targets.csv`) | reported per target and per-group mean R2, not one mean; split by LMF PSU |
-| `ofo_trees` | regression | 197 | `basal_area_m2ha`, `total_trees` | `datasets/OFO_trees/plots_w_als.gpkg` |
-
-Splits are each dataset's stored spatial hold-out (`test_split`, or `split == test`); nothing is re-split.
-SatBird encounter rate is not included (occupancy only); the class-set scenarios (all classes vs. >= 20 rows per split, `--min-counts`) share the same embeddings and tables.
-
-## Design decisions
-
-- **No row is dropped for the year.** The AEF year is the survey year clipped to 2017-2025, i.e. the closest
-  year with imagery; if that year has no tile for the point, the nearest year that does (`aef_year` records the
-  year used). Many surveys predate 2017 (all of LFRDB, ~78% NPS VMI, ~47% VegBench, ~22% BBS), so these use 2017
-  imagery; `frac_year_clipped` is reported per task. Pooled labels use a representative year (butterflies: mean
-  survey year; SnapShot: midpoint of first/last year; SatBird: 2022).
-- **Pooling.** `disc` = mean of the valid pixels within 50 m of the point (matches the lidar probe's central 50 m
-  disc), renormalised to unit length; `center` = the single pixel. Both are reported.
-- **Probe.** The shared torch linear probe (`src/eagle_als/linear_probe.py`, since 2026-11-12): standardise on train,
-  one `nn.Linear` fitted with L-BFGS, class-balanced softmax / per-target sigmoid / squared error, L2 penalty from
-  1e2 to 1e-5 by 3-fold CV on train. (Before 2026-11-12: sklearn logistic regression / RidgeCV; those results are not
-  comparable.) Multiclass classes are scored if they have >= 20 train and >= 5 test rows
-  (`test_rows_scored_frac` says how much of the test set that covers); species if >= 20 positives in each split
-  (1 for `satbird_winter_occupancy`). Rows with no embedding (masked pixels) are excluded and counted in `n_no_embedding`.
-- Metrics: multiclass balanced accuracy, macro F1, accuracy (chance = 1/classes); multilabel mean AUROC and
-  mean average precision (AP of a random ranking = `mean_prevalence`); regression R2, Spearman, RMSE per target.
-
-## Handoff: run on Bridges-2
-
-1. **Sync.** Needs the repo with `src/eagle_bench/`, `scripts/baseline_eval/`, and these `datasets/` inputs (they are
-   built by `data_cleaning/`; several (SatBird, VegBench) are still untracked in git, so copy them; `datasets/raw/`
-   is gitignored and not needed): `NLCD_eval`, `LFRDB_eval`,
-   `NPS_VMI`, `VegBench_eval`, `BBS`, `butterflies`, `SNAPSHOT_USA_eval`, `SATBIRD_USA_winter_eval`,
-   `BLM_AIM_eval`, `OFO_trees`. Check each exists (`ls`); load a task with
-   `python -c "import sys; sys.path.insert(0,'src'); from eagle_bench.tasks import load_task; print(load_task('nlcd').df.shape)"`.
-2. **Environment.** Needs `rasterio`, `pyproj`, `geopandas`, `pandas`, `pyarrow`, `scikit-learn`, `scipy`, `joblib`,
-   `tabulate`. The `litept-gpu` env (`scripts/litePT/env.sh`) has geopandas/pandas/scipy but **not** rasterio or
-   scikit-learn: either add them to `envs/litept-gpu/pixi.toml`, or install the repo's root `pixi.toml`
-   environment (`linux-64` is a supported platform) on /ocean. Test: `python -c "import rasterio, sklearn"`.
-3. **Check the network first.** On a compute node: `curl -sI https://data.source.coop/tge-labs/aef/v1/annual/aef_index.parquet | head -1`
-   (needs HTTP 200). Use a node with internet access.
-4. **Count, no download:** `python scripts/baseline_eval/01_extract_aef.py --count-only`. Expect 93,971 unique points,
-   0 with no tile, ~6,800 files, ~33,400 blocks (~1 TB). The first call downloads the 80 MB index to `datasets/raw/aef/`.
-5. **Small trial** (a few minutes; NLCD has ~900 points): `python scripts/baseline_eval/01_extract_aef.py --tasks nlcd --workers 16`
-   then `python scripts/baseline_eval/02_linear_probe.py --tasks nlcd`.
-6. **Full run:** `sbatch scripts/baseline_eval/extract_aef.sbatch` (RM-shared, 32 cores, 24 h; it also runs the probes
-   at the end). Measured single-threaded here: ~17-25 s per 1024 x 1024 block; expect ~1-3 h with 32 threads on a
-   fast link, and it resumes if cut off (rerun the same command; finished shards are skipped). If the throughput is
-   far lower, raise `--workers`, or run per task (`--tasks ...`) in separate jobs.
-7. **Results** appear in `scripts/baseline_eval/results/alphaearth/` (`summary.csv`, `per_target.csv`, `summary.md`).
-   Commit those small files; leave `datasets/raw/aef/` (embeddings, ~100 MB) out of git. Then append a
-   `PROMPT_ACTION_LOG.md` entry and update the working notes with the results table.
-
-## Checks the receiving agent should do
-
-- **Orientation.** The AEF COGs are bottom-up (row 0 at the southern edge); `aef.locate` computes rows from
-  `utm_south` with +10 m rows, which matches the file's geotransform, but it has not been validated against Earth
-  Engine. Spot-check ~5 points: `ee.Image('GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL')` filtered to the year, sampled at the
-  point, should have cosine similarity ~1 with the `c00..c63` values (small differences from quantisation).
-- Each stored embedding should have unit norm (`n_valid_disc` is 81 for a full 50 m disc). Points with
-  `n_valid_disc == 0` (water or no imagery) are NaN and excluded from scoring; report how many per task.
-- Sanity: random embeddings give chance-level scores (verified); AEF should beat chance on every task, with the
-  largest gains on land cover (NLCD, VegBench formation/division).
-
-## Local test numbers
-
-Two OFO points, one block: `aef.extract` took 24 s on a laptop; embeddings had norm 1.0, 81 valid pixels in the disc, and
-centre-vs-disc cosine 0.986. These are the only real AEF values extracted so far, so there are no probe results yet.
+- Combined table: [`results/summary.md`](results/summary.md): one row per task and class set, one column per feature
+  set and radius.
+- Per feature set: `results/<model>/summary.md` (headline metrics, rows used, `n_no_embedding`), `summary.csv`, and
+  `per_target.csv` (per class, species or regression target).
+- The comparison, its interpretation and what is stale (e.g. `blm_aim` until its features are rerun at 22.9 m) are in
+  the [working doc](../../benchmarking_working_doc.md).

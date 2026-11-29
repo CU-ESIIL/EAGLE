@@ -11,6 +11,13 @@ open questions, results and the dated log. Newest first in each log.
 - **OFO trees targets (review 2026-11-28):** which plot metrics to keep or replace (see Known data issues). Needs the raw
   `ofo_ground-reference_{plots,trees}.gpkg`, which are not on Delta (`datasets/raw/OFO_trees` is missing here).
 
+- **lidR features: intensity and point count (found 2026-11-29).** The decision of 2026-11-10 says "no intensity", but
+  `lidr_metrics.R` passes Intensity to `stdmetrics`, so the 56 stdmetrics columns include 13 intensity metrics
+  (`itot`, `imax`, `imean`, `isd`, `iskew`, `ikurt`, `ipground`, `ipcumzq10..90`) plus `n` (points in the disc) and
+  `area`. Intensity is uncalibrated across 3DEP collections and `n` mostly measures pulse density, so both can carry
+  acquisition rather than ecology. Proposal: probe without them (`--exclude "^i|^n$|^area$"`, plus the terrain
+  exclusion for the no-terrain variant); no recompute is needed. Confirm before the lidR probes.
+
 ## Next steps
 
 0. **BLM AIM rebuilt 2026-11-28** (9,911 rows: +678 from 2025; radius 22.9 m; 8 grouped targets). Its results below are
@@ -202,6 +209,9 @@ Details and paths in `CLAUDE.md` (Known data issues).
   into `r50/` (shards `part_02426`-`part_08224`). They were moved to `$WORK/benchmarking/trash/lidr_r50_fixed50_job24730284`
   (deleting was blocked for the agent; the user can `rm -r` it). Checked: none of those sites is in a 50 m table.
   `r50/` still has ~8,900 rows of BLM AIM sites from when its radius was 50 m; the probe does not read them.
+- **`scripts/baseline_eval/README.md` rewritten:** benchmark design, task table with links to each dataset's README,
+  one description per baseline feature set, the run table, results; the Bridges-2 hand-off, the receiving-agent
+  checks and other completed or stale sections removed. BBS, butterflies and OFO trees have no dataset README yet.
 - **To stop this recurring:** `--radius-m` now defaults to `task` in `05_lidr_metrics.py` and `04_embed_forpt.py`;
   `lidr_metrics_delta.sbatch` has the full-run settings as defaults (`--radius-m task --workers 64 --batch 2`) and its
   header says where completion is reported; `scripts/baseline_eval/README.md` has a table of each step's normal command,
