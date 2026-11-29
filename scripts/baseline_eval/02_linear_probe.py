@@ -26,6 +26,55 @@ task are matched on `task.df.als_site_id` (rows without a cookie count as n_no_e
 
 Clay v1.5 NAIP embeddings, disc-averaged per point with a radius per task (from 09_fetch_naip_clay.py; the
 radius is read from the pooled tables): `--naip-clay datasets/raw/naip_clay --model naip_clay`.
+
+What a feature set adds beyond location (--with-location)
+---------------------------------------------------------
+Question: does a feature set carry information beyond where the location is? Scoring it next to the location-only
+baseline (06_location_baseline.py) does not answer that: a feature set can beat location simply by encoding
+geography more usefully. The direct measure is the gain from adding the features to location,
+
+    gain = score(location + X) - score(location),
+
+with location = the same 192 random Fourier features as the location baseline (eagle_bench.location). With
+--with-location, every task gets three probes: location alone, X alone, location + X. Results go to
+results/<model>+loc/: summary.csv / per_target.csv / summary.md for the location + X probe (pooling "<...>+loc",
+so it appears as its own column in results/summary.md), and gains.csv / gains.md with the three scores, the gain
+and its 95% interval, and what location adds beyond X. Design choices:
+
+1. Same rows. Feature sets miss different rows (no cookie, masked pixel, ...), and location has every row. All three
+   probes use only the rows where X exists, so they see the same train rows, score the same classes / species and
+   the same test rows. Otherwise part of the "gain" would be a difference in which rows were scored.
+
+2. Block scaling of the concatenated features. Every probe standardizes each column to unit variance and uses one
+   l2 penalty, l2/2 * ||W||^2, chosen by CV. Concatenating 192 location columns with, say, 1024 image-embedding
+   columns would then favour the wider block for two related reasons:
+     - a linear model with an l2 penalty is ridge regression on the similarity k(i, j) = sum over columns of
+       x_i * x_j; with standardized columns each column adds equally to it, so the 1024-column block would make up
+       ~84% of the similarity between two locations just by having more columns;
+     - the model can build a given signal from many small weights spread over a wide block, and many small
+       weights cost less penalty than a few large ones.
+   Fix: after standardizing, multiply every column of a block by 1/sqrt(d_block) (eagle_als.linear_probe
+   .block_weights). Each block then has total variance 1 and contributes equally to the similarity. Scaling a
+   column by c is the same as dividing its penalty by c^2, so this equals a penalty of l2 * d_block on each block,
+   with one l2 still chosen by CV. It equalizes the blocks' scale, not their information: a standard heuristic (the
+   same sqrt(d) weighting as group lasso), not an exact correction. The alternative, a separate CV-chosen l2 per
+   block, would multiply the fitting cost. The single-block probes (location alone, X alone) are unchanged: a
+   uniform weight on all columns is absorbed by the CV choice of l2.
+
+3. Uncertainty. Gains can be small, and test rows close together are not independent. The interval comes from a
+   cluster bootstrap: whole 0.25 degree lat/lon cells of test rows (the spatial split's block size) are resampled
+   with replacement (500 replicates); the probes are not refitted, only the test set is resampled, and the
+   three probes are scored on the same replicates (paired). p_gain_le0 = share of replicates where the gain is <= 0.
+   The interval covers test-set sampling, not the randomness of training; small tasks (butterflies, ofo_trees) have
+   wide intervals.
+
+Interpretation: with a spatial hold-out, location helps only through regional patterns learned from other blocks,
+so a gain beyond location means the features predict differences within a region. SatCLIP is itself a function of
+location, so a gain of SatCLIP over location only compares two location encodings; --with-location is meant for
+features measured at the site (imagery, lidar).
+
+    python scripts/baseline_eval/02_linear_probe.py --embeddings '$W/features/lidr_stdmetrics/r{radius}' \
+        --exclude "^i|^n$|^area$" --model lidr_std_terrain --with-location        # -> results/lidr_std_terrain+loc/
 """
 
 import argparse
@@ -38,7 +87,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from eagle_bench import aef, probes  # noqa: E402
+from eagle_bench import aef, location, probes  # noqa: E402
 from eagle_bench.tasks import TASKS, lidar_radius, load_task  # noqa: E402
 
 HEADLINE = dict(multiclass=["bal_acc", "macro_f1", "acc", "chance", "n_classes"],
@@ -59,7 +108,13 @@ def main():
     ap.add_argument("--embeddings", default=None, help="dir of parquet shards keyed by als_site_id (lidar features)")
     ap.add_argument("--naip-clay", default=None, help="dir written by 09_fetch_naip_clay.py (pooled/<task>.parquet)")
     ap.add_argument("--exclude", default=None, help="regex of feature columns to leave out (with --embeddings)")
+    ap.add_argument("--with-location", action="store_true",
+                    help="also probe location alone and location + features on the same rows; writes results/<model>+loc/ "
+                         "(see the docstring)")
+    ap.add_argument("--n-boot", type=int, default=500, help="cluster-bootstrap replicates for --with-location")
     a = ap.parse_args()
+    if a.with_location:
+        a.model += "+loc"
     out = ROOT / "scripts/baseline_eval/results" / a.model
     out.mkdir(parents=True, exist_ok=True)
 
@@ -83,7 +138,7 @@ def main():
     else:
         points = aef.load_points(a.points)
         print(f"[probe] {len(points)} extracted points", flush=True)
-    summaries, per_target = [], []
+    summaries, per_target, gains = [], [], []
     for name in a.tasks:
         task = load_task(name, clip_years=(2010, 2021)) if a.naip_clay else load_task(name)  # NAIP years 2010-2021
         scenarios = [None] if task.kind == "regression" else a.min_counts
@@ -102,7 +157,18 @@ def main():
                 X = tab[[c for c in tab.columns if re.fullmatch(r"e\d{4}", c)]].reindex(aef.point_key(task.df)).to_numpy(np.float32)
             else:
                 X = aef.matrix_for(task.df, points, pooling)
-            s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count)
+            if a.with_location:
+                B = location.rff(task.df["lat"].to_numpy(), task.df["lon"].to_numpy())
+                s, per, g = probes.evaluate_gain(task, X, B, n_jobs=a.n_jobs, min_count=min_count, n_boot=a.n_boot)
+                pooling += "+loc"
+                gains.append(dict(g, pooling=pooling))
+                if "gain" in g:
+                    print(f"[probe] {name} (min_count={min_count}): location {g['score_base']:.3f}, features "
+                          f"{g['score_x']:.3f}, both {g['score_both']:.3f}; gain {g['gain']:+.3f} "
+                          f"[{g['gain_lo']:+.3f}, {g['gain_hi']:+.3f}]", flush=True)
+                pd.DataFrame(gains).to_csv(out / "gains.csv", index=False)
+            else:
+                s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count)
             s.update(pooling=pooling, frac_year_clipped=task.meta["frac_year_clipped"], description=task.description)
             per.insert(1, "pooling", pooling)
             per.insert(2, "min_count", min_count)
@@ -114,10 +180,32 @@ def main():
             pd.DataFrame(summaries).to_csv(out / "summary.csv", index=False)  # written as we go
             pd.concat(per_target, ignore_index=True).to_csv(out / "per_target.csv", index=False)
     write_markdown(pd.DataFrame(summaries), out / "summary.md", a.model)
+    if gains:
+        write_gains_markdown(pd.DataFrame(gains), out / "gains.md", a.model)
     from importlib import import_module
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import_module("07_unified_summary").main()
+
+
+def write_gains_markdown(df, path, model):
+    """gains.md: per task, the location / features / both scores and the gain with its bootstrap interval."""
+    df = df.assign(gain_ci=[f"[{lo:+.3f}, {hi:+.3f}]" if np.isfinite(lo) else "" for lo, hi in
+                            zip(df.get("gain_lo", np.nan), df.get("gain_hi", np.nan))],
+                   loc_adds_ci=[f"[{lo:+.3f}, {hi:+.3f}]" if np.isfinite(lo) else "" for lo, hi in
+                                zip(df.get("b_adds_lo", np.nan), df.get("b_adds_hi", np.nan))])
+    df = df.rename(columns={"score_base": "location", "score_x": "features", "score_both": "location+features",
+                            "b_adds": "loc_adds"})
+    cols = ["task", "min_count", "metric", "location", "features", "location+features", "gain", "gain_ci", "p_gain_le0",
+            "loc_adds", "loc_adds_ci", "n_train", "n_test", "n_test_cells", "n_no_embedding"]
+    lines = [f"# {model}: what the features add beyond location", "",
+             "Three linear probes per task on the same rows (those with features): location alone (192 random Fourier "
+             "features), the features alone, and both (blocks scaled to equal total variance). `gain` = both - location, "
+             "with a 95% cluster-bootstrap interval over 0.25-degree cells of test rows; `p_gain_le0` = share of bootstrap "
+             "replicates with gain <= 0; `loc_adds` = both - features. Method: docstring of "
+             "scripts/baseline_eval/02_linear_probe.py.", "",
+             df[[c for c in cols if c in df]].round(3).to_markdown(index=False), ""]
+    path.write_text("\n".join(lines))
 
 
 def impute_train_median(X, is_train):
