@@ -938,3 +938,22 @@ Review the BLM AIM ingestion against `DATASET_INGESTION.md`; revise it to match 
 - `datasets/BLM_AIM_eval/` (parquet, `targets.csv`, split counts, figures, README) replaces `datasets/BLM_AIM/BLM_AIM_plots.gpkg`. Registry: id `PrimaryKey`, radius 22.9, `targets`.
 - `eagle_als.registry.targets` / `target_groups`; `eagle_bench.tasks` generic `_regression` (BLM special cases removed); `probes._regression` adds `r2__<group>`; `02_linear_probe.py` and `07_unified_summary.py` report groups and per-target R2. Tested with throwaway features.
 - Not done: feature extraction for the new rows / radius and the blm_aim probes (working doc next step 0).
+
+## 2026-11-29: lidR stdmetrics completion check; usage documentation
+
+### Prompt
+
+The user ran the lidR stdmetrics job and did not know where it reports completion; the second job (24730284) was not
+meant to run at a fixed 50 m; asked for better documentation of script usage and an up-to-date feature-set table.
+
+### Actions
+
+- Job 24526193 confirmed complete (r100 50,215 cookies, no failed batches); rows r15 875, r30 6,061, r50 24,171, r100 51,533.
+- The 5,793 r50 shards of the argument-less job 24730284 (57,553 sites of non-50 m tasks) moved to
+  `$WORK/benchmarking/trash/lidr_r50_fixed50_job24730284` after checking none belongs to a 50 m table.
+- `05_lidr_metrics.py` and `04_embed_forpt.py`: `--radius-m` defaults to `task`; 05's docstring explains the normal run,
+  completion checks and the fixed-radius hazard. `lidr_metrics_delta.sbatch`: defaults `--radius-m task --workers 64 --batch 2`,
+  header documents output, log and completion.
+- `scripts/baseline_eval/README.md`: table of each step's normal command, output and "finished when" check.
+- Working doc (feature-set table, next steps, log) and CLAUDE.md status updated.
+

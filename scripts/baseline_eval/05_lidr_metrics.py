@@ -1,18 +1,31 @@
 """Standard lidar metrics (lidR::stdmetrics + terrain) for every cached benchmark cookie (CPU; resumable).
 
-    pixi run --manifest-path envs/eagle-bench/pixi.toml python scripts/baseline_eval/05_lidr_metrics.py
+On Delta, run it through the sbatch wrapper (defaults are the settings of the full run, 2026-11-25):
+
+    sbatch scripts/baseline_eval/lidr_metrics_delta.sbatch          # task radii -> r15, r30, r50, r100 (default)
+
+Done when the job log $WORK/benchmarking/logs/lidr-metrics-<job>.out ends with "[lidr_delta] <date> done" and has no
+"[lidr] batch ... failed" lines (failed batches are retried by a resubmit). Rerunning when everything is done only
+prints "[lidr] r=<R> m: N done, 0 cached cookies to process" per radius. Directly:
+
+    pixi run --manifest-path envs/eagle-bench/pixi.toml env PYTHONPATH=src python scripts/baseline_eval/05_lidr_metrics.py \
+        --cache $WORK/benchmarking/als_cache --out $WORK/benchmarking/features/lidr_stdmetrics --workers 28
+    ... --radii 22.9                    # only the sites of tables with this (capped) radius
     ... --limit 50                      # trial
-    ... --radius-m 50                   # one analysis disc for every site (default 50 m)
-    ... --radius-m task                 # each task's registry radius, capped at 100 m (r15, r30, r50, r100 dirs)
-    ... --workers 28                    # batches in parallel (one single-threaded Rscript each; ~1.4 s/cookie in R)
+
+--radius-m defaults to "task": each site is computed at the registry radius of every table that uses it (capped at 100
+m, eagle_bench.tasks.lidar_site_radii) and written to r<radius>/. A number (--radius-m 50) computes that disc for
+EVERY site into the same r<radius>/ dir, mixing in sites whose tasks use another radius: only for experiments, and
+then with a separate --out (an argument-less run did this by accident, 2026-11-28).
 
 For each batch of cookies: crop to the disc, drop noise points (classes 7, 18), clamp heights below ground to 0, write the points to a local temporary parquet, run
 scripts/baseline_eval/lidr_metrics.R in the lidR pixi env (envs/lidr), and save
 <out>/r<radius>/part_*.parquet (one row per als_site_id; see the R script for the columns).
-Probe with and without the terrain columns:
+Memory: 100 m cookies have up to ~1M points; 92 workers x batch 10 was OOM-killed in 180 GB, 64 x 2 worked.
+Probe with and without the terrain columns ({radius} = each task's lidar radius):
 
-    python scripts/baseline_eval/02_linear_probe.py --embeddings $BENCH/features/lidr_stdmetrics/r50 --model lidr_std_terrain_r50
-    python scripts/baseline_eval/02_linear_probe.py --embeddings $BENCH/features/lidr_stdmetrics/r50 --exclude "^terrain_|^n_ground$" --model lidr_std_r50
+    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --model lidr_std_terrain
+    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --exclude "^terrain_|^n_ground$" --model lidr_std
 """
 
 import argparse
@@ -56,7 +69,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(BENCH / "als_cache"))
     ap.add_argument("--out", default=str(BENCH / "features/lidr_stdmetrics"))
-    ap.add_argument("--radius-m", default="50", help="disc radius in m, or 'task' (registry radius per task, capped)")
+    ap.add_argument("--radius-m", default="task", help="'task' (registry radius per task, capped; default) or a disc radius "
+                    "in m for every site (experiments only: use a separate --out)")
     ap.add_argument("--radii", default=None, help="with --radius-m task: only these radii (comma list)")
     ap.add_argument("--batch", type=int, default=100)
     ap.add_argument("--limit", type=int, default=None)

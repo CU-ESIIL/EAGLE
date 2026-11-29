@@ -7,6 +7,28 @@ code is in `src/eagle_bench/` (see its README); scripts here only wire it togeth
 **Status: extracted for all 15 tasks, centre pixel, through Google Earth Engine (2026-11-10); probe rerun with the torch probe 2026-11-12** (results in
 `results/alphaearth_center/`). The COG route below was only run for NLCD (`results/alphaearth/`, disc and centre).
 
+## Scripts: how to run them and how to tell they finished (NCSA Delta)
+
+`$W = /work/hdd/bjud/sammlapp/benchmarking`. Every script is resumable (rerun the same command; finished items are
+skipped). The sbatch wrappers carry the settings of the last full run, so **run them without extra arguments for the
+normal job**; extra arguments go to the Python script and override the defaults. Each wrapper's log is
+`$W/logs/<job-name>-<jobid>.out` and ends with `[<name>_delta] <date> done` when the script returned without error
+(check `sacct -j <jobid>` too). The header of each file has the details.
+
+| step | command (normal run) | output | finished when |
+|---|---|---|---|
+| site table | `python 03_lidar_sites.py --out $W/als_cache/sites.parquet` | `sites.parquet` | prints site counts |
+| cookie cache | `BENCH=$W WORKERS=64 bash run_lidar_cache.sh --max-hours 7` (tmux) | `$W/als_cache/cookies` | manifest has no pending sites (`read_manifest(...).status.value_counts()`) |
+| cookie QC | `10_cookie_qc.py --cache $W/als_cache --workers 28` | `qc_r50.parquet` | prints flagged counts |
+| ForPT | `sbatch -p gpuA100x4 -t 16:00:00 embed_forpt_delta.sbatch` (task radii by default) | `$W/embeddings/forpt/r<R>_z` | log `forpt-embed-<job>.out` ends with `done` |
+| lidR stdmetrics | `sbatch lidr_metrics_delta.sbatch` (task radii, 64 workers x batch 2) | `$W/features/lidr_stdmetrics/r<R>` | log `lidr-metrics-<job>.out` ends with `done`, no `batch ... failed` lines |
+| Clay NAIP | `09_fetch_naip_clay.py --out $W/naip_clay --workers 16` | `$W/naip_clay/pooled/<task>.parquet` | prints per-task coverage |
+| probe | `sbatch probe_delta.sbatch --embeddings '<dir>/r{radius}' --model <name>` (all tasks) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
+
+Radii: area-based features use each table's `radius` in `datasets/registry.yaml`, capped at 100 m (`--radius-m task`,
+now the default of 04 and 05). A numeric `--radius-m` computes that disc for every site into the same `r<R>` dirs: only
+for experiments, with a separate `--out`. After a registry radius changes, run only the new radius: `--radii <R>`.
+
 ### Earth Engine route (recommended)
 
 The COGs are band-interleaved: each of the 64 bands is a separate ~0.5 MB zstd block of 1024 x 1024 px, so one

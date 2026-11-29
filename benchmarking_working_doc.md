@@ -17,7 +17,8 @@ open questions, results and the dated log. Newest first in each log.
    stale (old 12 targets, 9,233 rows, 50 m). To refresh: cookies for the 678 new sites (`03_lidar_sites.py` +
    `run_lidar_cache.sh`); AEF points (`01_extract_aef_ee.py --tasks blm_aim`, resumable); Clay NAIP (`09_fetch_naip_clay.py`,
    new points only); ForPT and lidR at r22.9 (`--radii 22.9`); then probe `--tasks blm_aim` for every model.
-1. lidR stdmetrics: r15/r30/r50 done; r100 running (Slurm 24526193, after the OOM of 24522657); then linear probe and gradient boosting.
+1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim still to run (step 0). Next: linear probe
+   (with and without terrain columns), then gradient boosting.
 2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
 4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
@@ -84,7 +85,7 @@ tiles).
 | SatCLIP L10 / L40 | lat/lon, official package + Hugging Face checkpoints | 256 | **done** (torch probe) |
 | Clay v1.5 NAIP | NAIP chip embeddings averaged over the task disc | 1024 | **done** (results below) |
 | ForPT | 3DEP cookie, task disc (<= 100 m), frozen LitePT-S teacher | 1008 | embedded at all radii (r15 875, r30 6,061, r50 25,227, r100 51,533); probe not run |
-| lidR stdmetrics | 3DEP cookie, HAG in the task disc (+ 7 terrain columns) | 56 (+7) | r15, r30 done; r50/r100 running (Slurm 24522657) |
+| lidR stdmetrics | 3DEP cookie, HAG in the task disc (+ 7 terrain columns) | 56 (+7) | computed at r15 875, r30 6,061, r50 24,171, r100 51,533 (job 24526193, 2026-11-25); blm_aim r22.9 not yet; probe not run |
 
 Notes per model:
 
@@ -189,6 +190,22 @@ Details and paths in `CLAUDE.md` (Known data issues).
   the probe fills NaNs with the train median.
 
 ## Log
+
+### 2026-11-29 (NCSA Delta)
+
+- **lidR stdmetrics complete** at the task radii: job 24526193 finished 2026-11-25 14:08 (r100: 50,215 cookies in
+  1 h 20 min, 11 cookies/s, 64 workers x batch 2), no failed batches. Rows: r15 875, r30 6,061, r50 24,171, r100
+  51,533 (the same r15/r30/r100 cookies as ForPT). Every task has a row for each cached cookie except blm_aim (r22.9,
+  not run).
+- **Unintended run 24730284 (2026-11-28, ~30 CPU-h):** the sbatch was submitted without arguments, and the script's
+  default was then a fixed 50 m disc for every site, so it wrote 50 m metrics for 57,553 sites of the 15/30/100 m tasks
+  into `r50/` (shards `part_02426`-`part_08224`). They were moved to `$WORK/benchmarking/trash/lidr_r50_fixed50_job24730284`
+  (deleting was blocked for the agent; the user can `rm -r` it). Checked: none of those sites is in a 50 m table.
+  `r50/` still has ~8,900 rows of BLM AIM sites from when its radius was 50 m; the probe does not read them.
+- **To stop this recurring:** `--radius-m` now defaults to `task` in `05_lidr_metrics.py` and `04_embed_forpt.py`;
+  `lidr_metrics_delta.sbatch` has the full-run settings as defaults (`--radius-m task --workers 64 --batch 2`) and its
+  header says where completion is reported; `scripts/baseline_eval/README.md` has a table of each step's normal command,
+  output and "finished when" check.
 
 ### 2026-11-28 (NCSA Delta)
 

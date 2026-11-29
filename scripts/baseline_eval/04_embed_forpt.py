@@ -1,8 +1,9 @@
 """Embed every cached benchmark cookie with the frozen ForPT backbone (GPU; resumable).
 
-    python scripts/baseline_eval/04_embed_forpt.py --radius-m task            # each task's radius, capped at 100 m
-    python scripts/baseline_eval/04_embed_forpt.py --radius-m task --radii 100  # only the sites needing 100 m
-    python scripts/baseline_eval/04_embed_forpt.py                            # one disc for every site: 50 m, z
+    python scripts/baseline_eval/04_embed_forpt.py                            # each task's radius, capped at 100 m (default)
+    python scripts/baseline_eval/04_embed_forpt.py --radii 100                # only the sites needing 100 m
+    python scripts/baseline_eval/04_embed_forpt.py --radius-m 50 --out <dir>  # one disc for EVERY site (experiments only:
+                                                                              # it mixes into r50_z otherwise)
     python scripts/baseline_eval/04_embed_forpt.py --height hag --radius-m 50   # variant: height above ground
     python scripts/baseline_eval/04_embed_forpt.py --limit 200                  # quick trial
 
@@ -36,7 +37,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(BENCH / "als_cache"))
     ap.add_argument("--out", default=str(BENCH / "embeddings/forpt"))
-    ap.add_argument("--radius-m", default="50", help="disc radius in m, or 'task' (registry radius per task, capped)")
+    ap.add_argument("--radius-m", default="task", help="'task' (registry radius per task, capped; default) or a disc radius "
+                    "in m for every site (experiments only: use a separate --out)")
     ap.add_argument("--radii", default=None, help="with --radius-m task: only these radii (comma list)")
     ap.add_argument("--height", default="z", choices=["z", "hag"])
     ap.add_argument("--max-points", type=int, default=400_000, help="thin denser crops before the grid")
