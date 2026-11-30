@@ -160,7 +160,7 @@ returned without error (check `sacct -j <jobid>` too). The header of each file h
 | ForPT | `sbatch -p gpuA100x4 -t 16:00:00 embed_forpt_delta.sbatch` (task radii by default) | `$W/embeddings/forpt/r<R>_z` | log `forpt-embed-<job>.out` ends with `done` |
 | lidR stdmetrics | `sbatch lidr_metrics_delta.sbatch` (task radii, 64 workers x batch 2) | `$W/features/lidr_stdmetrics/r<R>` | log `lidr-metrics-<job>.out` ends with `done`, no `batch ... failed` lines |
 | probe | `sbatch probe_delta.sbatch <args>` (all tasks of one feature set per job) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
-| combined table | `07_unified_summary.py` (also run by every probe) | `results/summary.md` | |
+| combined table | `07_unified_summary.py` (also run by every probe) | `results/summary.md`, `results/results.html` | |
 
 Probe arguments per feature set (`02_linear_probe.py`; location and SatCLIP have their own scripts, `06_` and `08_`):
 
@@ -184,6 +184,10 @@ of them skip what is already done.
 
 ## Results
 
+- Interactive page: [`results/results.html`](results/results.html) (one self-contained file, works offline: open it
+  in a browser after `git pull`). Light and full probe views, one row per task and one column per feature set; click a
+  task to expand its per-target results (sortable, filterable by target name and test support, per-target metric
+  selectable). Built by `12_results_html.py`, which `07_unified_summary.py` runs.
 - Combined table: [`results/summary.md`](results/summary.md): one row per task and rare-class setting, one column per
   feature set and radius.
 - Per feature set: `results/<model>/summary.md` (headline metrics, rows used, `n_no_embedding`), `summary.csv`, and

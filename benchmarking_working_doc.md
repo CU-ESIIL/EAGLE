@@ -279,6 +279,12 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- **Interactive results page** (user request): `scripts/baseline_eval/results/results.html`, built by
+  `12_results_html.py` (also run by `07_unified_summary.py`). One 2.5 MB file, no external resources: light / full
+  views, class-set toggle (full), model toggles, one row per task (blm_aim / ofo_trees group R² underneath); a click
+  expands the per-target table (sortable, target filter, min n_test, metric selector, mean / median / q10-q90 footer).
+  The full view's blm_aim / ofo_trees mix old and new targets until the full probes are rerun.
+
 - Docstrings and comments (user request): every function in `src/eagle_bench`, `src/eagle_als` (incl. `coreg`) and
   `scripts/` (baseline_eval, litePT, naip, 3dep) now has a docstring, and calls into other modules carry a comment on what
   they return. No behaviour change (checked: ASTs identical apart from docstrings, except one split line in

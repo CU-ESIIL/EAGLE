@@ -1038,3 +1038,11 @@ comment on what a call into an external module returns; keep it readable, not bl
   (`prep`); `load_task('ofo_trees')` + a light probe run in the eagle-bench env.
 - Fixed the stale usage block in `naip_clay.py` (named `process_file` / `merge`, which do not exist). Rule added to AGENTS.md.
 
+
+## 2026-11-30: interactive results page
+
+Prompt: explore the probe results in a table whose task scores expand into per-target results; HTML, synced via git,
+openable on another device.
+- `scripts/baseline_eval/12_results_html.py` -> `results/results.html` (self-contained, offline): light and full probe
+  views, task rows x model columns, expandable per-target tables. Called at the end of `07_unified_summary.py`.
+  Smoke-tested with node (DOM shim): all tasks expanded in both views, sorting and "show all" run.

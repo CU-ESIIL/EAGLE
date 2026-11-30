@@ -93,6 +93,10 @@ def main(light=False):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.main(light=light)
+    spec = importlib.util.spec_from_file_location("results_html", Path(__file__).with_name("12_results_html.py"))
+    mod = importlib.util.module_from_spec(spec)  # interactive page with both views (results/results.html)
+    spec.loader.exec_module(mod)
+    mod.main()
 
 
 if __name__ == "__main__":
