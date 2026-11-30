@@ -1018,3 +1018,10 @@ not now; `tabulate` added to `envs/litept-gpu` by the user.
 - Cancelling the batch jobs was blocked by the permission classifier; 24782601-03 and lidR r22.9 (24782437) then ran
   (same light results); 24782604/05 pending.
 - lidR r100 features are 25,240 small parquet files: loading takes ~15 min on /work; compaction proposed.
+
+## 2026-11-30: lidR light probes with blm_aim r22.9
+
+Prompt: rerun the lidR light probes with the new blm_aim r22.9 rows (1 h GPU interactive job).
+- Not needed: batch jobs 24782604/05 (lidr_std, lidr_std_terrain, all tasks incl. blm_aim r22.9) completed 03:26 and the
+  user committed their results (afe3162); other tasks' numbers unchanged. Filled the blm_aim lidR cells of the light
+  table (mean r2 lidR 0.114, +terrain 0.210; woody height 0.55-0.56, cover <= 0.25), updated the working doc and CLAUDE.md.
