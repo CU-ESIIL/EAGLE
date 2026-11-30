@@ -1004,3 +1004,16 @@ Prompt: check the probe/lidR jobs; commit results, run the ForPT r22.9 embedding
 - alphaearth_center+loc, naip_clay+loc committed; forpt+loc failed at blm_aim (no ForPT r22.9); lidR r22.9 timed out
   (30 min limit). Resubmitted ForPT r22.9 embedding 24782376, lidR 24782437 + probes 24782438-41, forpt+loc 24782442.
 - `02_linear_probe.py --light [--l2 1e-2]` -> `results/light/<model>/`, `07_unified_summary.py --light`.
+
+## 2026-11-29: light probes in a 1 h interactive job; per-target reports
+
+Prompt: use the 1 h interactive job (8 CPUs, 16 GB) to finish and report the light probes; check longer jobs; report
+per-target metrics as well as macro averages (distribution + best/worst classes for many-target tasks); AEF diagnostics
+not now; `tabulate` added to `envs/litept-gpu` by the user.
+- Light probes run in the interactive job (batch copies 24782601-03 still pending, never started): alphaearth_center,
+  naip_clay, forpt (all tasks), lidr_std_terrain and lidr_std (all but blm_aim: lidR r22.9 incomplete, 24782437 pending),
+  location_rff (`06_location_baseline.py --light`, new). Logs `$WORK/benchmarking/logs/light_<model>_i.log`.
+- `11_per_target_report.py` (called by `07_unified_summary.py`) -> `results[/light]/per_target.md`.
+- `07_unified_summary.py`: one column per model when the pooling names only the radius (NAIP, cookie features).
+- Cancelling the redundant batch jobs was blocked by the permission classifier; left for the user.
+- lidR r100 features are 25,240 small parquet files: loading takes ~15 min on /work; compaction proposed.

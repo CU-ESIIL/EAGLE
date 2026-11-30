@@ -28,8 +28,13 @@ open questions, results and the dated log. Newest first in each log.
    (no ForPT r22.9 embeddings): ForPT r22.9 embedding job 24782376, forpt+loc probe 24782442 queued after it; lidR
    probes above. When done: gains table in Results
    (`results/<model>+loc/gains.md`), then AEF + lidar the same way (`--base`, not written yet).
-2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
-4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
+2. **Light probes done 2026-11-29** in interactive job 24782747 (Results). Redundant batch copies 24782601-03 still
+   queued: cancel them (`scancel 24782601 24782602 24782603`; they would only rewrite the same results). Still to do:
+   lidR light probes on blm_aim after lidR r22.9 (24782437; its dependents 24782604/05 rerun all lidR tasks).
+3. **Compact the lidR feature shards**: `features/lidr_stdmetrics/r100` has 25,240 small parquet files (ForPT r100: 104),
+   so loading it takes ~15 min on /work (most of a lidR probe's time). Merge each radius into a few files (new dir,
+   then swap) and have `05_lidr_metrics.py` write bigger parts.
+4. AlphaEarth diagnostics (plan at the end): deferred (user, 2026-11-29: not now).
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
    AEF + lidar metrics concatenated (does lidar add anything beyond the satellite embedding?).
 
@@ -139,6 +144,48 @@ Notes per model:
 
 ## Results
 
+### Light probe, all models (2026-11-29, interactive job 24782747)
+
+One fit per task at l2 = 1e-2, all classes, features only (decision below). Tables:
+`scripts/baseline_eval/results/light/summary.md` (task scores, blm_aim and ofo_trees per target) and
+`results/light/per_target.md` (per-target spread: full per-target table for tasks with <= 16 targets; for the others
+quartiles of per-class F1 / per-species AUROC and the 3 best and worst targets with >= 10 positive test rows).
+lidR rows: all tasks except blm_aim (lidR r22.9 features incomplete, 5,868 of 8,914 cookies; job 24782437 pending).
+
+| task (score) | AEF centre | NAIP Clay | ForPT | lidR + terrain | lidR | location RFF |
+|---|---|---|---|---|---|---|
+| nlcd (bal_acc) | **0.591** | 0.469 | 0.233 | 0.332 | 0.280 | 0.188 |
+| lfrdb_ecosys (bal_acc) | **0.244** | 0.124 | 0.106 | 0.102 | 0.062 | 0.106 |
+| lfrdb_nvc_group (bal_acc) | **0.221** | 0.122 | 0.105 | 0.090 | 0.063 | 0.114 |
+| nps_vmi_macrogroup (bal_acc) | **0.372** | 0.253 | 0.209 | 0.251 | 0.136 | 0.173 |
+| nps_vmi_group (bal_acc) | **0.353** | 0.230 | 0.164 | 0.161 | 0.117 | 0.113 |
+| vegbench_formation (bal_acc) | **0.414** | 0.300 | 0.239 | 0.185 | 0.146 | 0.162 |
+| vegbench_division (bal_acc) | **0.433** | 0.293 | 0.257 | 0.209 | 0.143 | 0.169 |
+| vegbench_macrogroup (bal_acc) | **0.344** | 0.249 | 0.191 | 0.215 | 0.122 | 0.181 |
+| vegbench_group (bal_acc) | **0.293** | 0.193 | 0.150 | 0.151 | 0.084 | 0.125 |
+| bbs_occurrence (auroc) | **0.899** | 0.836 | 0.704 | 0.767 | 0.719 | 0.858 |
+| butterflies_occurrence (auroc) | 0.734 | 0.725 | 0.529 | 0.585 | 0.531 | **0.779** |
+| snapshot_usa_occurrence (auroc) | **0.771** | 0.694 | 0.655 | 0.725 | 0.696 | 0.746 |
+| satbird_winter_occupancy (auroc) | **0.925** | 0.912 | 0.791 | 0.808 | 0.724 |  |
+| blm_aim (r2) | **0.481** | 0.390 | 0.173 |  |  |  |
+| ofo_trees (r2) | 0.213 | -0.218 | 0.266 | **0.610** | 0.516 |  |
+
+Observations (light probe; not final numbers):
+- AEF is best on every classification task, on 3 of 4 occurrence tasks and on blm_aim; NAIP Clay second. ForPT and
+  the lidR metrics are near the location-only baseline on the vegetation-class tasks and below it on occurrence.
+- Location alone beats every feature set on butterflies (AUROC 0.78) and beats NAIP/ForPT/lidR on BBS: occurrence
+  tasks are largely geography under this split.
+- lidR with terrain >> without on every task (e.g. nps_vmi_macrogroup 0.25 vs 0.14). `terrain_elev_mean` is absolute
+  elevation, a geographic proxy; the "+terrain" gain is partly location, not structure.
+- **Lidar wins where structure is the target.** OFO: lidR+terrain mean R2 0.61 (live BA 0.77, conifer BA 0.81, top
+  height 0.77) vs AEF 0.21; ForPT best on large-tree density (0.69) and QMD (0.67, AEF 0.01). blm_aim: ForPT best on
+  woody height (R2 0.55 vs AEF 0.46), poor on cover. OFO has only 22 test plots.
+- **OFO with the light probe is unreliable for wide features**: 86 training plots and a fixed l2 give strongly
+  negative R2 (NAIP 1024-d: snag BA -0.99; location top height -1.85). OFO needs the CV-tuned l2 (full probe).
+- BBS per species (AUROC): AEF median 0.94 (q10 0.76), NAIP 0.88, ForPT 0.72. Low for all feature sets: wide-ranging
+  or water/raptor species (Turkey Vulture 0.42-0.49, Osprey, Bald Eagle); high: range-restricted species
+  (Olive Sparrow, Lucy's Warbler) and, for ForPT, wet-forest species (Pacific Wren 0.97, Varied Thrush 0.95).
+
 ### Comparison, torch probe (test split, min_count=20)
 
 Combined table: `scripts/baseline_eval/results/summary.md` (`07_unified_summary.py`); per model
@@ -228,6 +275,11 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-29 (NCSA Delta)
+
+- **Light probes done in interactive job 24782747** (1 h, 8 CPUs): AEF, NAIP, ForPT (all tasks, ~2-5 min each),
+  location RFF (new `06_location_baseline.py --light`), lidR with/without terrain (all but blm_aim; ~25 min each, almost
+  all of it reading the 25,240 r100 shards). Per-target report `11_per_target_report.py` -> `per_target.md` (user
+  request). Results section updated. Batch copies 24782601-03 not cancelled (permission blocked): cancel them.
 
 - `--light` probe added (user decision above): `eagle_bench.probes.evaluate(l2=...)` does one `linear_probe.fit`
   instead of `fit_select`; `07_unified_summary.py --light` writes `results/light/summary.md`. Full probes queued
