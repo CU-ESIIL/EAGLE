@@ -172,7 +172,9 @@ experiments.
 
 Add `--with-location` to any of these to measure what the features add beyond location: location alone, the
 features alone and both are probed on the same rows, and `results/<model>+loc/gains.md` gives the gain with a
-bootstrap interval (method and reasoning in the docstring of `02_linear_probe.py`).
+bootstrap interval (method and reasoning in the docstring of `02_linear_probe.py`). It combines with `--light`
+(`results/light/<model>+loc/`; all three probes at the fixed l2, the two blocks rescaled so the concatenation has the
+same total variance as unweighted features, because no CV is there to absorb the block weights).
 
 `{radius}` is replaced by each task's lidar radius. `02_linear_probe.py` rewrites `results/<model>/summary.*` with
 only the tasks it ran, so always run all tasks of a feature set together.
@@ -212,7 +214,9 @@ the `satclip` package. Feature dirs must hold only `part_*.parquet` shards (lidR
   in a browser after `git pull`). Light and full probe views, one row per task and one column per feature set; click a
   task to expand a distribution chart (one row per feature set: a dot per target, box = middle 50% with median,
   diamond = mean; one panel per target group) and its per-target results (sortable, filterable by target name and test support, per-target metric
-  selectable). Built by `12_results_html.py`, which `07_unified_summary.py` runs.
+  selectable). A "Gain over location" mode (when `<model>+loc/gains.csv` exist) shows per task the gain of location +
+  features over location alone with its 95% interval; a click shows an interval plot and the location / features /
+  both scores. Built by `12_results_html.py`, which `07_unified_summary.py` runs.
 - Combined table: [`results/summary.md`](results/summary.md): one row per task and rare-class setting, one column per
   feature set and radius.
 - Per feature set: `results/<model>/summary.md` (headline metrics, rows used, `n_no_embedding`), `summary.csv`, and

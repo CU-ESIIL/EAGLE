@@ -1100,3 +1100,15 @@ for all feature sets (long tasks to Slurm).
   `scripts/baseline_eval/lidar_cache_delta.sbatch`, `naip_clay_delta.sbatch`. Submitted cache 24805576, NAIP 24805578,
   ForPT 24805579 and lidR 24805580 (after the cache).
 - AEF pending: Earth Engine credentials are not on Delta.
+
+
+## 2026-11-30: light probes with gain beyond location; results page gain mode
+
+Prompt: in a new 1 h interactive GPU job, run the light probes with the flag for added benefit over location; then
+update the HTML results page for the light probe with the gains over location.
+- `02_linear_probe.py`: `--light` now combines with `--with-location`; `probes.evaluate_gain(l2=...)`. With a fixed l2
+  the block weights are rescaled (sqrt(D/2)) so the concatenated probe is not over-penalized (CV absorbed this before).
+- Ran all 5 feature sets (AEF centre, NAIP Clay, ForPT, lidR +/- terrain) on the A100 (job 24805434), ~12 min total:
+  `results/light/<model>+loc/`. Gains table in the working doc.
+- `12_results_html.py`: "Gain over location" mode (gain + 95% interval per task, interval plot and score table on
+  expand). README and CLAUDE.md updated.

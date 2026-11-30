@@ -96,6 +96,7 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
 | OFO trees eval table | **rebuilt** 2026-11-29: `data_cleaning/ofo/01..02`, 109 plots, one 30 m disc per plot, 8 targets in 3 groups (`targets.yaml`); raw GeoPackages in `datasets/raw/OFO_trees` | features exist for all plots; ofo_trees probes for every model to rerun unless the pending 2026-11-29 jobs picked up the new table (working doc, next step 0b) |
 | Light probes (`--light`) | **done** 2026-11-29 in interactive job 24782747 for alphaearth_center, naip_clay, forpt, lidr_std(_terrain) (all tasks but blm_aim) and location_rff (`06_location_baseline.py --light`); logs `$WORK/benchmarking/logs/light_<model>_i.log` | `results/light/summary.md`, `results/light/per_target.md` (per-target spread, `11_per_target_report.py`, also run by `07_unified_summary.py`); lidR light incl. blm_aim r22.9 done (24782604/05, committed afe3162): light table complete |
 | SatBird summer (`satbird_summer`) | registered 2026-11-30 (benchmark only, no in-training eval task); Slurm: cookies 24805576 -> ForPT 24805579 + lidR 24805580; NAIP 24805578 | AEF needs EE credentials on Delta, then `01_extract_aef_ee.py --tasks satbird_summer_occupancy`; then light probes. Working doc next step 3b |
+| Light gain beyond location (`--light --with-location`) | **done** 2026-11-30 (interactive GPU job 24805434) for all 5 feature sets, all 15 tasks; results.html "Gain over location" mode | `results/light/<model>+loc/gains.md`; logs `$WORK/benchmarking/logs/light_loc_<model>_i.log`; ~2-3 min per feature set on the A100 |
 | Random forest / gradient boosting probe | not started (user wants linear + RF for the lidR metrics) | add to `eagle_bench/probes.py` |
 | AlphaEarth geography / leakage diagnostics | **deferred** (user, 2026-11-29); plan in working doc | - |
 
@@ -106,7 +107,7 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
 2. `02_linear_probe.py` → `results/<model>/{summary.csv,per_target.csv,summary.md}`. It rewrites the summary with
    only the tasks it runs: always run all tasks for a model. AEF: `--points ... --pooling center`; cookie-keyed
    features: `--embeddings <dir>`. While data change use `--light` (one fit, l2 = 1e-2, min_count 1, no location;
-   writes `results/light/`); the full probe is for final numbers (user, 2026-11-29). Every run also writes `per_target.md`
+   writes `results/light/`; combines with `--with-location` -> `results/light/<model>+loc/`); the full probe is for final numbers (user, 2026-11-29). Every run also writes `per_target.md`
    (per-target metrics; distribution + best/worst classes for many-class tasks; user requirement 2026-11-29).
    `07_unified_summary.py` also rebuilds `results/results.html` (`12_results_html.py`): interactive, self-contained
    page, task scores expandable into per-target results (user request 2026-11-30). Commit it with the results.

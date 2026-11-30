@@ -151,7 +151,7 @@ def _regression(task, X, tr, te, kw, min_count):
 
 # ---- gain of a feature set over base features (e.g. location), with a cluster bootstrap ---------------------------
 
-def evaluate_gain(task, X, B, n_jobs=-1, seed=0, min_count=None, device="auto", n_boot=500, block_deg=0.25):
+def evaluate_gain(task, X, B, n_jobs=-1, seed=0, min_count=None, device="auto", n_boot=500, block_deg=0.25, l2=None):
     """What feature set X adds beyond base features B (e.g. location RFF): three probes on identical rows.
 
         base  B alone           both  [B, X], blocks weighted 1/sqrt(width) (linear_probe.block_weights)
@@ -168,17 +168,19 @@ def evaluate_gain(task, X, B, n_jobs=-1, seed=0, min_count=None, device="auto", 
         p_gain_le0                                 share of bootstrap replicates with gain <= 0
         b_adds = both - x, b_adds_lo, b_adds_hi    what B adds beyond X
     The bootstrap metrics are computed with weights (row multiplicities), so they match the headline metric on the
-    full test set up to AUROC tie handling.
+    full test set up to AUROC tie handling. l2: fixed penalty for all three probes (light probe); None = CV each.
     """
     X, B = np.asarray(X, np.float32), np.asarray(B, np.float32)
     rows = np.isfinite(X).all(1) & np.isfinite(B).all(1)
-    kw = dict(n_jobs=n_jobs, seed=seed, min_count=min_count, device=device, rows=rows, return_test=True)
+    kw = dict(n_jobs=n_jobs, seed=seed, min_count=min_count, device=device, rows=rows, return_test=True, l2=l2)
     s_base, _, t_base = evaluate(task, B, **kw)
     s_x, _, t_x = evaluate(task, X, **kw)
     from eagle_als.linear_probe import block_weights
 
-    s_both, per_both, t_both = evaluate(task, np.concatenate([B, X], 1),
-                                        col_weight=block_weights(B.shape[1], X.shape[1]), **kw)
+    w = block_weights(B.shape[1], X.shape[1])
+    if l2 is not None:  # fixed l2: no CV to absorb the 1/sqrt(d) scale, which would multiply each block's penalty by
+        w = w * np.sqrt(len(w) / 2)  # its width; rescale so total variance = n columns (as unweighted), half per block
+    s_both, per_both, t_both = evaluate(task, np.concatenate([B, X], 1), col_weight=w, **kw)
     key = dict(multiclass="bal_acc", multilabel="mean_auroc", regression="mean_r2")[task.kind]
     gain = dict(task=task.name, min_count=min_count, kind=task.kind, metric=key, n_train=s_both["n_train"],
                 n_test=s_both["n_test"], n_no_embedding=s_both["n_no_embedding"], dim_base=B.shape[1], dim_x=X.shape[1],

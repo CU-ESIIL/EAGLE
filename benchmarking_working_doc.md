@@ -31,6 +31,8 @@ open questions, results and the dated log. Newest first in each log.
 2. **Light probes done 2026-11-29** in interactive job 24782747 (Results). Batch copies 24782601-03 also ran (21:32,
    same config, same numbers). lidR light with blm_aim r22.9: **done** (24782604/05, 2026-11-30 03:26; committed
    afe3162; other tasks' numbers unchanged). Light table complete.
+2b. **Light gain beyond location done 2026-11-30** (interactive GPU job 24805434; Results). Full-probe gains for
+   forpt / lidR still open (1b); with final data, rerun the full `--with-location` probes for every model.
 3. ~~Compact the lidR feature shards~~ **done 2026-11-30**: one `part_00000.parquet` per radius (log below); loading
    r100 now takes < 1 s. Delete `$WORK/benchmarking/trash/lidr_stdmetrics_r*_shards_20261130` once a probe has run.
 3b. **Data audit follow-ups (2026-11-30, log below)**: SatBird USA summer **ingested** (eval table in
@@ -49,7 +51,8 @@ open questions, results and the dated log. Newest first in each log.
 ## Decisions (user)
 
 - **Light probe while data change** (2026-11-29): until tasks and features are final, probe with `02_linear_probe.py
-  --light`: one fit at a fixed l2 = 1e-2 (no CV), all classes (min_count 1), features only (no `--with-location`).
+  --light`: one fit at a fixed l2 = 1e-2 (no CV), all classes (min_count 1). Features only by default; the user asked
+  for the light gain beyond location on 2026-11-30 (`--light --with-location` -> `results/light/<model>+loc/`).
   Results in `results/light/<model>/` and `results/light/summary.md`. The full probe (CV over 8 penalties, both class
   sets, gain beyond location) is for the final numbers.
 
@@ -197,6 +200,41 @@ Observations (light probe; not final numbers):
   or water/raptor species (Turkey Vulture 0.42-0.49, Osprey, Bald Eagle); high: range-restricted species
   (Olive Sparrow, Lucy's Warbler) and, for ForPT, wet-forest species (Pacific Wren 0.97, Varied Thrush 0.95).
 
+### Light probe: gain beyond location (2026-11-30, interactive GPU job 24805434)
+
+`02_linear_probe.py --features <m> --light --with-location`: location alone (192 RFF), features alone and both, all at
+l2 = 1e-2, on the rows with features. Gain = both - location; 95% cluster-bootstrap interval (0.25 degree cells of test
+rows, 500 replicates); **bold** = interval above zero. Files: `results/light/<model>+loc/gains.md`; interactive:
+`results/results.html`, Light view, "Gain over location". Location = location-alone score on AEF's rows.
+
+| task (metric) | location | AEF centre | NAIP Clay | ForPT | lidR + terrain | lidR |
+|---|---|---|---|---|---|---|
+| nlcd (bal_acc) | 0.188 | **+0.356 [+0.30, +0.42]** | **+0.285 [+0.24, +0.34]** | **+0.096 [+0.05, +0.14]** | **+0.069 [+0.02, +0.12]** | **+0.073 [+0.03, +0.12]** |
+| lfrdb_ecosys (bal_acc) | 0.106 | **+0.157 [+0.12, +0.19]** | **+0.056 [+0.03, +0.09]** | **+0.055 [+0.02, +0.09]** | **+0.061 [+0.04, +0.10]** | **+0.042 [+0.02, +0.08]** |
+| lfrdb_nvc_group (bal_acc) | 0.114 | **+0.099 [+0.07, +0.13]** | **+0.045 [+0.02, +0.07]** | **+0.025 [+0.01, +0.06]** | **+0.058 [+0.04, +0.10]** | **+0.040 [+0.01, +0.08]** |
+| nps_vmi_macrogroup (bal_acc) | 0.173 | **+0.170 [+0.13, +0.23]** | **+0.084 [+0.04, +0.13]** | **+0.087 [+0.05, +0.14]** | **+0.105 [+0.08, +0.17]** | **+0.050 [+0.03, +0.10]** |
+| nps_vmi_group (bal_acc) | 0.113 | **+0.177 [+0.15, +0.23]** | **+0.100 [+0.06, +0.15]** | **+0.100 [+0.08, +0.14]** | **+0.115 [+0.08, +0.16]** | **+0.096 [+0.06, +0.13]** |
+| vegbench_formation (bal_acc) | 0.162 | **+0.220 [+0.15, +0.28]** | **+0.134 [+0.09, +0.19]** | **+0.101 [+0.05, +0.17]** | **+0.091 [+0.06, +0.14]** | **+0.061 [+0.05, +0.09]** |
+| vegbench_division (bal_acc) | 0.170 | **+0.217 [+0.17, +0.28]** | **+0.130 [+0.09, +0.18]** | **+0.115 [+0.07, +0.17]** | **+0.115 [+0.08, +0.16]** | **+0.061 [+0.04, +0.09]** |
+| vegbench_macrogroup (bal_acc) | 0.181 | **+0.142 [+0.11, +0.18]** | **+0.085 [+0.04, +0.12]** | **+0.074 [+0.05, +0.11]** | **+0.063 [+0.04, +0.09]** | **+0.035 [+0.02, +0.06]** |
+| vegbench_group (bal_acc) | 0.125 | **+0.148 [+0.11, +0.17]** | **+0.072 [+0.03, +0.11]** | **+0.078 [+0.06, +0.11]** | **+0.084 [+0.06, +0.11]** | **+0.043 [+0.02, +0.07]** |
+| bbs_occurrence (mean_auroc) | 0.858 | **+0.040 [+0.03, +0.04]** | **+0.022 [+0.02, +0.03]** | -0.003 [-0.01, +0.00] | **+0.012 [+0.01, +0.02]** | **+0.011 [+0.01, +0.02]** |
+| butterflies_occurrence (mean_auroc) | 0.779 | -0.006 [-0.02, +0.01] | +0.010 [-0.00, +0.03] | -0.044 [-0.07, -0.02] | -0.025 [-0.04, -0.00] | -0.030 [-0.05, -0.01] |
+| snapshot_usa_occurrence (mean_auroc) | 0.746 | **+0.008 [+0.00, +0.03]** | -0.030 [-0.05, +0.00] | -0.055 [-0.07, -0.02] | +0.009 [-0.00, +0.03] | +0.014 [-0.00, +0.03] |
+| satbird_winter_occupancy (mean_auroc) | 0.893 | **+0.037 [+0.03, +0.04]** | **+0.037 [+0.03, +0.04]** | **+0.012 [+0.01, +0.02]** | **+0.018 [+0.02, +0.02]** | **+0.014 [+0.01, +0.02]** |
+| blm_aim (mean_r2) | 0.223 | **+0.278 [+0.26, +0.30]** | **+0.195 [+0.17, +0.21]** | **+0.107 [+0.09, +0.12]** | **+0.128 [+0.11, +0.15]** | **+0.080 [+0.06, +0.10]** |
+| ofo_trees (mean_r2) | -0.377 | +0.138 [-13.78, +0.98] | +0.257 [-11.03, +1.49] | +0.745 [-15.98, +1.89] | +0.719 [-21.69, +2.57] | +0.638 [-13.05, +2.02] |
+
+Observations (light, not final):
+- Every feature set adds beyond location on all 9 vegetation-class tasks and blm_aim; AEF adds most everywhere
+  (+0.10 to +0.36 bal. acc.; blm_aim +0.28 R2). The lidar sets add +0.03 to +0.12 bal. acc. on the vegetation classes,
+  about as much as NAIP Clay there; lidR + terrain adds more than lidR alone (terrain carries elevation).
+- Occurrence: small gains on BBS and SatBird for all but ForPT (AEF and NAIP +0.04 AUROC on SatBird); on butterflies
+  nothing adds and ForPT / lidR make it worse (fixed-l2 overfitting on a small table); Snapshot USA only AEF (+0.008).
+- ofo_trees: intervals are meaningless (22 test plots in few cells: a bootstrap R2 on 2-3 resampled cells explodes);
+  location alone is R2 -0.38 at the fixed l2. Use the full probe for OFO.
+- Fixed-l2 caveat: the block weights (1/sqrt(d) per block) were rescaled for the light probe, see the log.
+
 ### Comparison, torch probe (test split, min_count=20)
 
 Combined table: `scripts/baseline_eval/results/summary.md` (`07_unified_summary.py`); per model
@@ -286,6 +324,19 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-30 (NCSA Delta)
+
+- **Light gain beyond location** (user request; interactive GPU job 24805434, A100, 16 CPUs): `--light` and
+  `--with-location` now combine (`probes.evaluate_gain(l2=...)`). All 5 feature sets x 15 tasks, 2-3 min per feature set
+  (env `envs/litept-gpu`; logs `$WORK/benchmarking/logs/light_loc_<model>_i.log`). Fix found on the first try: with a
+  fixed l2 the 1/sqrt(d) block weights are not absorbed by CV and multiply each block's penalty by its width (64x for
+  AEF, 192x for location), so "both" scored below "features alone" (nlcd 0.509 vs 0.591). For a fixed l2 the weights are
+  now rescaled by sqrt(D/2) (total variance = number of columns, half per block): nlcd both 0.544, gain +0.356. The
+  full (CV) probe is unchanged. Results table above.
+- **results.html: "Gain over location" mode** (user request): toggle next to the Light / Full selector; per task and
+  feature set the gain with its 95% interval (shaded green / red, left bar when the interval excludes zero, hover for
+  the three scores); a click shows an interval plot (gain over location, and what location adds beyond the features)
+  and a table of location / features / both, P(gain <= 0), rows and test cells. Reads `<model>+loc/gains.csv` in each
+  view (Full view: AEF, NAIP, ForPT so far). Checked by rendering the page in jsdom (gain and scores modes, expanded task).
 
 - **SatBird summer registered; cookie and feature jobs submitted** (user: benchmark only, not an in-training eval task).
   `datasets/registry.yaml` `satbird_summer` (radius 300 m like winter; this also adds its 108k hotspots to the

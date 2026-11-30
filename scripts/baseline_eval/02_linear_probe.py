@@ -15,8 +15,9 @@ excluded columns come with it. The explicit --points / --embeddings / --naip-cla
 
 Light probe (--light): a quick result on every task while the data and features still change. One fit per task at a
 fixed l2 (--l2, default 1e-2: the middle of the penalties CV picked across models and tasks, 1e-5..1e2) instead of
-3-fold CV over 8 penalties (25 fits), all classes only (min_count 1), features only (no --with-location). Writes
-results/light/<model>/ and results/light/summary.md, so the full results are untouched. Numbers are lower than the
+3-fold CV over 8 penalties (25 fits), all classes only (min_count 1). Writes
+results/light/<model>/ and results/light/summary.md (with --with-location: results/light/<model>+loc/, the three
+probes all at the fixed l2), so the full results are untouched. Numbers are lower than the
 tuned probe where the task wants a different penalty (small tables like ofo_trees, nlcd, butterflies want a stronger one).
 
 Class-set scenarios (--min-counts, default 20 and 1): a class or species is scored only if it has at least this
@@ -134,7 +135,7 @@ def main():
                          "(see the docstring)")
     ap.add_argument("--n-boot", type=int, default=500, help="cluster-bootstrap replicates for --with-location")
     ap.add_argument("--light", action="store_true",
-                    help="quick probe: one fit at --l2 (no CV), min_count 1 only, no --with-location; "
+                    help="quick probe: one fit at --l2 (no CV), min_count 1 only (combines with --with-location); "
                          "writes results/light/<model>/ (see the docstring)")
     ap.add_argument("--l2", type=float, default=None, help="fixed l2 penalty, no CV (default with --light: 1e-2)")
     a = ap.parse_args()
@@ -149,8 +150,6 @@ def main():
             a.pooling = [spec["pooling"]]
     a.model = a.model or a.features or "alphaearth"
     if a.light:
-        if a.with_location:
-            ap.error("--light runs features only; drop --with-location")
         a.min_counts = [1]
         a.l2 = 1e-2 if a.l2 is None else a.l2
     if a.with_location:
@@ -203,7 +202,8 @@ def main():
             if a.with_location:
                 B = location.rff(task.df["lat"].to_numpy(), task.df["lon"].to_numpy())  # (n_rows, 192) location features
                 # -> summary and per-target table of the location + X probe, and the gain dict (scores, CI)
-                s, per, g = probes.evaluate_gain(task, X, B, n_jobs=a.n_jobs, min_count=min_count, n_boot=a.n_boot)
+                s, per, g = probes.evaluate_gain(task, X, B, n_jobs=a.n_jobs, min_count=min_count, n_boot=a.n_boot,
+                                                 l2=a.l2)
                 pooling += "+loc"
                 gains.append(dict(g, pooling=pooling))
                 if "gain" in g:

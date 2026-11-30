@@ -4,7 +4,8 @@ expands into its per-target results (classes, species, regression targets).
     python scripts/baseline_eval/12_results_html.py [--out results/results.html]
 
 Reads results/<model>/{summary,per_target}.csv (full probe) and results/light/<model>/... (light probe), both written
-by 02_linear_probe.py, and embeds them as JSON in one HTML file with no external resources (works offline; commit it
+by 02_linear_probe.py, and, for `<model>+loc` runs (--with-location), gains.csv (score of location alone, features alone, both; gain over
+location with its cluster-bootstrap interval), shown in the "Gain over location" mode. Embeds them as JSON in one HTML file with no external resources (works offline; commit it
 and open it on any device). Also called at the end of 07_unified_summary.py.
 """
 
@@ -23,6 +24,9 @@ TARGET_METRICS = {"multiclass": ["f1"], "multilabel": ["auroc", "ap", "prevalenc
                   "regression": ["r2", "spearman", "rmse", "test_std"]}
 INFO = ["n_train", "n_test", "n_no_embedding", "n_dim", "pooling", "l2", "chance", "n_classes", "n_classes_total",
         "n_species", "n_species_total", "n_targets", "test_rows_scored_frac"]
+GAIN_COLS = dict(location="score_base", features="score_x", both="score_both", gain="gain", lo="gain_lo", hi="gain_hi",
+                 p="p_gain_le0", loc_adds="b_adds", loc_lo="b_adds_lo", loc_hi="b_adds_hi", n_train="n_train",
+                 n_test="n_test", cells="n_test_cells", n_no_embedding="n_no_embedding", metric="metric")
 MODEL_ORDER = ["alphaearth_center", "naip_clay", "forpt", "lidr_std_terrain", "lidr_std", "satclip_l10", "satclip_l40",
                "location_rff"]
 
@@ -80,9 +84,25 @@ def view(results):
         for sc in t["sc"].values():
             sc["targets"] = sorted(({"target": k, **v} for k, v in sc["targets"].items()),
                                    key=lambda e: (str(e["group"] or ""), e["target"]))
+    gain_models = []  # gain over location from <model>+loc/gains.csv, keyed by the base model name
+    for d in dirs:
+        g = d / "gains.csv"
+        if not d.name.endswith("+loc") or not g.exists():
+            continue
+        base = d.name[:-4]
+        gdf = pd.read_csv(g)
+        if gdf.empty:
+            continue
+        gain_models.append(base)
+        gdf["mc"] = gdf["min_count"].fillna(0).astype(int) if "min_count" in gdf else 0
+        for r in gdf.to_dict("records"):
+            if r["task"] not in tasks:
+                continue
+            sc = tasks[r["task"]]["sc"].setdefault(str(r["mc"]), {"summary": {}, "targets": []})
+            sc.setdefault("gains", {})[base] = {k: clean(r.get(c)) for k, c in GAIN_COLS.items()}
     kind_order = {"multiclass": 0, "multilabel": 1, "regression": 2}
     order = sorted(tasks, key=lambda k: kind_order.get(tasks[k]["kind"], 3))  # stable: keeps the CSV task order
-    return {"models": models, "tasks": [{"task": k, **tasks[k]} for k in order]}
+    return {"models": models, "gain_models": gain_models, "tasks": [{"task": k, **tasks[k]} for k in order]}
 
 
 def main(out=None):
@@ -178,6 +198,9 @@ td.detail { padding: 0; background: var(--bg); text-align: left; white-space: no
 .chart text.lab { fill: var(--ink); }
 .chart text.grp { fill: var(--ink); font-weight: 600; font-size: 12px; }
 .chart text.mean { fill: var(--ink); font-variant-numeric: tabular-nums; }
+.ci { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+td.sig { box-shadow: inset 3px 0 0 var(--accent); }
+td.signeg { box-shadow: inset 3px 0 0 var(--warn); }
 .tip { position: fixed; pointer-events: none; z-index: 10; background: var(--panel); color: var(--ink);
   border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
   max-width: 280px; display: none; }
@@ -193,6 +216,7 @@ td.detail { padding: 0; background: var(--bg); text-align: left; white-space: no
     relative within each row; the best visible model is bold.</p>
   <div class="bar">
     <div><span class="label">Probe</span><span class="seg" id="views"></span></div>
+    <div id="modebox"><span class="label">Show</span><span class="seg" id="modes"></span></div>
     <div id="mcbox"><span class="label">Classes</span><span class="seg" id="mcs"></span></div>
     <div><span class="label">Metric</span><select id="metricSel" class="seg" style="padding:5px 8px;font:inherit;background:var(--panel);color:var(--ink)"></select></div>
     <div class="seg theme" id="theme"></div>
@@ -205,17 +229,18 @@ td.detail { padding: 0; background: var(--bg); text-align: left; white-space: no
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 const NOTES = {
-  light: 'Light probe: one fit per task at l2 = 1e-2, all classes (min_count 1), features only. Quick and comparable, not final numbers.',
+  light: 'Light probe: one fit per task at l2 = 1e-2, all classes (min_count 1). Quick and comparable, not final numbers. Columns with +loc = location + features at the same l2; see "Gain over location".',
   full: 'Full probe: l2 chosen by 3-fold CV. "≥20" = classes with at least 20 rows in train and test; "all" = every class (min_count 1). Columns with +loc add location features (gain beyond location). blm_aim and ofo_trees were rebuilt on 2026-11-28/29: models whose full probe predates that show the old targets (hence the mixed target lists).'
 };
+const GAIN_NOTE = 'Gain over location = score(location + features) − score(location alone), the three probes fitted on the same rows (those with features), each at the probe\'s l2 (light: fixed 1e-2; the two blocks are weighted to equal total variance). Small text: 95% cluster-bootstrap interval over 0.25° cells of test rows (test set resampled, probes not refitted). A coloured bar on the left of a cell = the interval excludes zero. Click a task for location / features / both scores.';
 const LABEL = {bal_acc:'bal. acc.', macro_f1:'macro F1', acc:'accuracy', mean_auroc:'mean AUROC', mean_ap:'mean AP',
   mean_r2:'mean R²', mean_spearman:'mean Spearman', f1:'F1', auroc:'AUROC', ap:'AP', prevalence_test:'prevalence',
   r2:'R²', spearman:'Spearman', rmse:'RMSE', test_std:'test SD'};
 const HIGHER_BETTER = m => !['rmse','test_std','prevalence_test'].includes(m);
 const st = load() || {};
-const S = Object.assign({view: D.views.light ? 'light' : 'full', mc: '20', metric: 'primary', hidden: {}, open: {}}, st);
+const S = Object.assign({view: D.views.light ? 'light' : 'full', mode: 'scores', mc: '20', metric: 'primary', hidden: {}, open: {}}, st);
 function load(){ try { return JSON.parse(localStorage.getItem('probe-results-ui')); } catch(e) { return null; } }
-function save(){ try { localStorage.setItem('probe-results-ui', JSON.stringify({view:S.view, mc:S.mc, metric:S.metric, hidden:S.hidden, theme:S.theme})); } catch(e) {} }
+function save(){ try { localStorage.setItem('probe-results-ui', JSON.stringify({view:S.view, mode:S.mode, mc:S.mc, metric:S.metric, hidden:S.hidden, theme:S.theme})); } catch(e) {} }
 if (S.theme) document.documentElement.dataset.theme = S.theme;
 
 const el = (tag, attrs={}, ...kids) => { const e = document.createElement(tag);
@@ -255,6 +280,10 @@ function rowCells(tr, vals, models, hb, nd=3) {
 function render() {
   const v = V(), models = visModels();
   seg(document.getElementById('views'), Object.keys(D.views).map(k => [k, k === 'light' ? 'Light' : 'Full']), S.view, k => { S.view = k; save(); render(); });
+  const hasGain = (v.gain_models || []).length > 0, gainMode = hasGain && S.mode === 'gain';
+  document.getElementById('modebox').style.display = hasGain ? '' : 'none';
+  seg(document.getElementById('modes'), [['scores','Scores'],['gain','Gain over location']], gainMode ? 'gain' : 'scores', k => { S.mode = k; save(); render(); });
+  if (gainMode) return renderGain(v);
   const hasMc = v.tasks.some(t => t.sc['20']);
   document.getElementById('mcbox').style.display = hasMc ? '' : 'none';
   seg(document.getElementById('mcs'), [['20','≥20'],['1','all']], S.mc, k => { S.mc = k; save(); render(); });
@@ -293,6 +322,102 @@ function render() {
     if (isOpen) body.append(el('tr', {}, el('td', {class: 'detail', colspan: 3 + models.length}, detail(t, sk, models))));
   }
   tbl.replaceChildren(el('thead', {}, head), body);
+}
+
+function gscen(t){ const keys = Object.keys(t.sc).filter(k => t.sc[k].gains); if (!keys.length) return null;
+  return keys.includes(S.mc) ? S.mc : (keys.includes('1') ? '1' : keys[0]); }
+function renderGain(v) {
+  const hasMc = v.tasks.some(t => t.sc['20'] && t.sc['20'].gains);
+  document.getElementById('mcbox').style.display = hasMc ? '' : 'none';
+  seg(document.getElementById('mcs'), [['20','≥20'],['1','all']], S.mc, k => { S.mc = k; save(); render(); });
+  const ms = document.getElementById('metricSel');
+  ms.replaceChildren(el('option', {value:'primary'}, 'bal. acc. / AUROC / R²')); ms.value = 'primary';
+  seg(document.getElementById('theme'), [['auto','Auto'],['light','Light'],['dark','Dark']], S.theme || 'auto', k => {
+    S.theme = k === 'auto' ? undefined : k; if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; save(); render(); });
+  document.getElementById('chips').replaceChildren(...v.gain_models.map(m => el('button', {class: 'chip' + (S.hidden[m] ? '' : ' on'),
+    onclick: () => { S.hidden[m] = !S.hidden[m]; save(); render(); }}, m)));
+  document.getElementById('note').textContent = GAIN_NOTE;
+  const models = v.gain_models.filter(m => !S.hidden[m]);
+  const head = el('tr', {}, el('th', {}, 'task'), el('th', {}, 'metric'), el('th', {}, 'location alone'), ...models.map(m => el('th', {}, '+ ' + m)));
+  const body = el('tbody');
+  const KIND = {multiclass: 'Vegetation / land-cover classes (multiclass)', multilabel: 'Species occurrence (multilabel)', regression: 'Field measurements (regression)'};
+  let lastKind = null;
+  for (const t of v.tasks) {
+    const sk = gscen(t); if (!sk) continue;
+    const G = t.sc[sk].gains;
+    if (t.kind !== lastKind) { body.append(el('tr', {class: 'kind'}, el('td', {colspan: 3 + models.length}, KIND[t.kind] || t.kind))); lastKind = t.kind; }
+    const key = 'gain|' + S.view + '|' + t.task, isOpen = !!S.open[key];
+    // location-alone score differs a little between feature sets (each uses the rows with that feature set): show the range
+    const locs = models.map(m => G[m] && G[m].location).filter(x => x !== null && x !== undefined);
+    const locTxt = !locs.length ? '' : (Math.max(...locs) - Math.min(...locs) < 0.0005 ? fmt(locs[0]) : fmt(Math.min(...locs)) + ' – ' + fmt(Math.max(...locs)));
+    const met = Object.values(G)[0].metric;
+    const tr = el('tr', {class: 'task' + (isOpen ? ' open' : ''), title: t.description || '', onclick: () => { S.open[key] = !S.open[key]; render(); }},
+      el('td', {}, el('span', {class: 'tw'}, '▸'), t.task), el('td', {class: 'metric'}, 'Δ ' + (LABEL[met] || met)), el('td', {class: 'num metric'}, locTxt));
+    const xs = models.map(m => G[m] && G[m].gain).filter(x => x !== null && x !== undefined);
+    const amax = Math.max(1e-9, ...xs.map(Math.abs)), best = Math.max(...xs);
+    for (const m of models) {
+      const g = G[m], td = el('td', {class: 'num'});
+      if (!g || g.gain === null || g.gain === undefined) td.append(el('span', {class: 'blank'}, '·'));
+      else {
+        td.append((g.gain >= 0 ? '+' : '') + fmt(g.gain));
+        if (g.lo !== null && g.lo !== undefined) td.append(el('span', {class: 'ci'}, `[${fmt(g.lo, 2)}, ${fmt(g.hi, 2)}]`));
+        if (xs.length > 1 && g.gain === best) td.classList.add('best');
+        if (g.gain < 0) td.classList.add('neg');
+        if (g.lo > 0) td.classList.add('sig'); else if (g.hi < 0) td.classList.add('signeg');
+        const f = Math.abs(g.gain) / amax;
+        td.style.background = `color-mix(in srgb, var(${g.gain >= 0 ? '--accent' : '--warn'}) ${Math.round(4 + f * 30)}%, transparent)`;
+        td.title = `location ${fmt(g.location)} · features ${fmt(g.features)} · both ${fmt(g.both)}\ngain ${fmt(g.gain)} [${fmt(g.lo)}, ${fmt(g.hi)}], P(gain ≤ 0) = ${fmt(g.p, 2)}\nlocation adds beyond features ${fmt(g.loc_adds)} [${fmt(g.loc_lo)}, ${fmt(g.loc_hi)}]`;
+      }
+      tr.append(td);
+    }
+    body.append(tr);
+    if (isOpen) body.append(el('tr', {}, el('td', {class: 'detail', colspan: 3 + models.length}, gainDetail(t, G, models, met))));
+  }
+  document.getElementById('main').replaceChildren(el('thead', {}, head), body);
+}
+function gainDetail(t, G, models, met) {
+  const box = el('div', {class: 'dbox'});
+  if (t.description) box.append(el('div', {class: 'desc'}, t.description));
+  const ms = models.filter(m => G[m] && G[m].gain !== null && G[m].gain !== undefined);
+  // interval plot: one row per feature set, gain and its 95% interval (accent) and what location adds beyond the features (muted)
+  const vals = ms.flatMap(m => [G[m].lo, G[m].hi, G[m].loc_lo, G[m].loc_hi, G[m].gain, G[m].loc_adds]).filter(x => x !== null && x !== undefined);
+  if (vals.length) {
+    let d0 = Math.min(0, ...vals), d1 = Math.max(0, ...vals); const pad = (d1 - d0) * 0.06 || 0.05; d0 -= pad; d1 += pad;
+    const W = 900, X0 = 170, X1 = W - 20, ROW = 30, TOP = 6, AX = 24, H = TOP + ms.length * ROW + AX;
+    const xs = x => X0 + (x - d0) / (d1 - d0) * (X1 - X0);
+    const svg = sv('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Gain over location in ${LABEL[met] || met} by feature set`});
+    const step = niceStep(d1 - d0);
+    for (let x = Math.ceil(d0 / step) * step; x <= d1 + 1e-9; x += step) {
+      svg.append(sv('line', {x1: xs(x), x2: xs(x), y1: TOP, y2: H - AX, style: 'stroke: var(--line)'}));
+      svg.append(sv('text', {x: xs(x), y: H - AX + 16, 'text-anchor': 'middle'}, (x > 1e-9 ? '+' : '') + fmt(x, step < 0.1 ? 2 : 1)));
+    }
+    svg.append(sv('line', {x1: xs(0), x2: xs(0), y1: TOP, y2: H - AX, style: 'stroke: var(--muted); stroke-dasharray: 3 3'}));
+    ms.forEach((m, i) => {
+      const g = G[m], cy = TOP + i * ROW + ROW / 2;
+      svg.append(sv('text', {class: 'lab', x: 0, y: cy + 4}, m));
+      if (g.loc_lo !== null && g.loc_lo !== undefined) {
+        svg.append(sv('line', {x1: xs(g.loc_lo), x2: xs(g.loc_hi), y1: cy + 7, y2: cy + 7, style: 'stroke: var(--muted); stroke-width: 2'}));
+        svg.append(sv('circle', {cx: xs(g.loc_adds), cy: cy + 7, r: 3, style: 'fill: var(--panel); stroke: var(--muted); stroke-width: 1.5'}));
+      }
+      const c = g.gain >= 0 ? 'var(--accent)' : 'var(--warn)';
+      if (g.lo !== null && g.lo !== undefined) svg.append(sv('line', {x1: xs(g.lo), x2: xs(g.hi), y1: cy - 3, y2: cy - 3, style: `stroke: ${c}; stroke-width: 3`}));
+      svg.append(sv('circle', {cx: xs(g.gain), cy: cy - 3, r: 5, style: `fill: ${c}; stroke: var(--panel); stroke-width: 1.5`}));
+    });
+    const key = el('div', {class: 'key'},
+      el('span', {}, sv('svg', {width: 22, height: 12}, sv('line', {x1: 1, x2: 21, y1: 6, y2: 6, style: 'stroke: var(--accent); stroke-width: 3'}), sv('circle', {cx: 11, cy: 6, r: 4, style: 'fill: var(--accent)'})), ' features add beyond location (95% interval)'),
+      el('span', {}, sv('svg', {width: 22, height: 12}, sv('line', {x1: 1, x2: 21, y1: 6, y2: 6, style: 'stroke: var(--muted); stroke-width: 2'}), sv('circle', {cx: 11, cy: 6, r: 3, style: 'fill: var(--panel); stroke: var(--muted); stroke-width: 1.5'})), ' location adds beyond features'),
+      el('span', {}, 'dashed: no change'));
+    box.append(el('div', {class: 'chart'}, key, svg));
+  }
+  const cols = [['location', 'location alone'], ['features', 'features alone'], ['both', 'location + features'], ['gain', 'gain'], ['ci', '95% interval'],
+    ['p', 'P(gain ≤ 0)'], ['loc_adds', 'location adds'], ['n_train', 'n train'], ['n_test', 'n test'], ['cells', 'test cells'], ['n_no_embedding', 'no features']];
+  const tb = el('tbody', {}, ...ms.map(m => { const g = G[m];
+    return el('tr', {}, el('td', {}, m), ...cols.map(([k]) => el('td', {class: 'num'},
+      k === 'ci' ? (g.lo === null || g.lo === undefined ? '' : `[${fmt(g.lo)}, ${fmt(g.hi)}]`) :
+      ['n_train', 'n_test', 'cells', 'n_no_embedding'].includes(k) ? (g[k] === null || g[k] === undefined ? '' : Math.round(g[k]).toLocaleString()) :
+      ['gain', 'loc_adds'].includes(k) && g[k] !== null && g[k] !== undefined ? (g[k] >= 0 ? '+' : '') + fmt(g[k]) : fmt(g[k], k === 'p' ? 2 : 3)))); }));
+  box.append(el('div', {class: 'inner'}, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'feature set (' + (LABEL[met] || met) + ')'), ...cols.map(([, l]) => el('th', {}, l)))), tb)));
+  return box;
 }
 
 const DS = {}; // per-task detail state: metric, sort, filter
