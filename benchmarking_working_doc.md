@@ -39,10 +39,8 @@ open questions, results and the dated log. Newest first in each log.
    `datasets/SATBIRD_USA_summer_eval/`, on HF), **registered** as `satbird_summer` / task `satbird_summer_occupancy`
    (benchmark only: no in-training `eval_tasks` entry, user 2026-11-30). Features in progress (log 2026-11-30, second
    entry): Slurm jobs cookies 24805576 -> ForPT 24805579 + lidR 24805580 (afterany), NAIP 24805578. Check each log in
-   `$WORK/benchmarking/logs/<name>-<job>.out`; resubmit the same command if one timed out (all resumable). AEF still to do:
-   needs Earth Engine credentials on Delta (user: `earthengine authenticate --auth_mode=notebook`), then
-   `01_extract_aef_ee.py --project eagle-lidar --tasks satbird_summer_occupancy` (~7 min / 95k points). Then light
-   probes `--tasks satbird_summer_occupancy` for every model. BBS and butterflies
+   `$WORK/benchmarking/logs/<name>-<job>.out`; resubmit the same command if one timed out (all resumable). AEF **done**
+   2026-11-30 (36,257 new points, 72 s; every task point has an embedding). Then light probes `--tasks satbird_summer_occupancy` for every model. BBS and butterflies
    notebook-to-script cleanups: another agent on the user's machine (user, 2026-11-30). VegBench README written.
 4. AlphaEarth diagnostics (plan at the end): deferred (user, 2026-11-29: not now).
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
@@ -349,7 +347,10 @@ Details and paths in `CLAUDE.md` (Known data issues).
   24805576; NAIP 24805578 (`--tasks satbird_summer_occupancy`, radius 300 m); ForPT 24805579 (`-p gpuA100x4 -t 12:00:00
   --radius-m task`, ~8 GPU-h at the r100 rate of 2.25 cookies/s; also does the new blm_aim r22.9 cookies) and lidR
   24805580 (task radii), both `afterany` on the cache. Balances before: CPU 18,081 / 20,000 h, GPU 941 / 1,000 h.
-  AEF not run: no Earth Engine credentials on Delta.
+  AEF: the user authenticated Earth Engine on Delta (login node; `~/.config/earthengine/credentials`), then
+  `01_extract_aef_ee.py --project eagle-lidar --tasks satbird_summer_occupancy` in the interactive job: 36,257 new
+  points in 72 s (the rest were shared with winter), 0 with no valid pixel; all 92,185 unique (lat, lon, year) points
+  of the task have a row (92,127 keys: 58 points coincide at 6 decimals).
 - **SatBird USA summer ingested** (user request). `00_build_hf_season.py` repackaged the 2026-11-29 Drive extract
   into the HF layout (same columns, order and dtypes as USA_winter; 122,593 hotspots, 85,553 / 18,511 / 18,529;
   the 50,781 hotspots shared with winter have the same split) and uploaded it to `sammlapp/SatBird-labels` (commit

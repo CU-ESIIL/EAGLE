@@ -1099,7 +1099,7 @@ for all feature sets (long tasks to Slurm).
 - Site table rebuilt (63,203 cookies to fetch, incl. 635 unfetched BLM AIM sites). New
   `scripts/baseline_eval/lidar_cache_delta.sbatch`, `naip_clay_delta.sbatch`. Submitted cache 24805576, NAIP 24805578,
   ForPT 24805579 and lidR 24805580 (after the cache).
-- AEF pending: Earth Engine credentials are not on Delta.
+- AEF (after the user authenticated Earth Engine on Delta): 36,257 new points in 72 s; all task points covered.
 
 
 ## 2026-11-30: light probes with gain beyond location; results page gain mode

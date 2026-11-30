@@ -74,7 +74,7 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
     lidar metrics) and `envs/lidr` (R 4.4 + lidR 4.3.3, arrow, terra; linux-64 only). Always go through
     `pixi run --manifest-path ...` (activation sets PROJ_DATA/GDAL_DATA).
 - Run everything from the repo root with `PYTHONPATH=src`.
-- Earth Engine: project `eagle-lidar`, credentials in `~/.config/earthengine/credentials`
+- Earth Engine: project `eagle-lidar`, credentials in `~/.config/earthengine/credentials` (on Delta too, since 2026-11-30)
   (re-auth: `earthengine authenticate --auth_mode=notebook`, user does it in a terminal).
 
 ## Status (update this table)
@@ -95,7 +95,7 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
 | Gain beyond location (`--with-location`) | alphaearth_center, naip_clay **done** 2026-11-29 (committed); forpt and lidR full probes cancelled (user: light probes until data are final). ForPT r22.9 embeddings done (24782376) | logs `$WORK/benchmarking/logs/eagle-probe-<job>.out`; results `scripts/baseline_eval/results/<model>[+loc]/` (`gains.md`); commit them and add the gains table to the working doc |
 | OFO trees eval table | **rebuilt** 2026-11-29: `data_cleaning/ofo/01..02`, 109 plots, one 30 m disc per plot, 8 targets in 3 groups (`targets.yaml`); raw GeoPackages in `datasets/raw/OFO_trees` | features exist for all plots; ofo_trees probes for every model to rerun unless the pending 2026-11-29 jobs picked up the new table (working doc, next step 0b) |
 | Light probes (`--light`) | **done** 2026-11-29 in interactive job 24782747 for alphaearth_center, naip_clay, forpt, lidr_std(_terrain) (all tasks but blm_aim) and location_rff (`06_location_baseline.py --light`); logs `$WORK/benchmarking/logs/light_<model>_i.log` | `results/light/summary.md`, `results/light/per_target.md` (per-target spread, `11_per_target_report.py`, also run by `07_unified_summary.py`); lidR light incl. blm_aim r22.9 done (24782604/05, committed afe3162): light table complete |
-| SatBird summer (`satbird_summer`) | registered 2026-11-30 (benchmark only, no in-training eval task); Slurm: cookies 24805576 -> ForPT 24805579 + lidR 24805580; NAIP 24805578 | AEF needs EE credentials on Delta, then `01_extract_aef_ee.py --tasks satbird_summer_occupancy`; then light probes. Working doc next step 3b |
+| SatBird summer (`satbird_summer`) | registered 2026-11-30 (benchmark only, no in-training eval task); Slurm: cookies 24805576 -> ForPT 24805579 + lidR 24805580; NAIP 24805578 | AEF done 2026-11-30 (EE credentials now on Delta); when the jobs finish: light probes `--tasks satbird_summer_occupancy` for every model. Working doc next step 3b |
 | Light gain beyond location (`--light --with-location`) | **done** 2026-11-30 (interactive GPU job 24805434) for all 5 feature sets, all 15 tasks; results.html "Gain over location" mode | `results/light/<model>+loc/gains.md`; logs `$WORK/benchmarking/logs/light_loc_<model>_i.log`; ~2-3 min per feature set on the A100 |
 | Random forest / gradient boosting probe | not started (user wants linear + RF for the lidR metrics) | add to `eagle_bench/probes.py` |
 | AlphaEarth geography / leakage diagnostics | **deferred** (user, 2026-11-29); plan in working doc | - |
