@@ -223,7 +223,7 @@ Per-target metric: **auroc**; 358 targets.
 |:------------------|------------:|-------:|------:|------:|---------:|------:|------:|-------------------:|----------------------:|
 | alphaearth_center |         358 |  0.899 | 0.757 | 0.846 |    0.938 | 0.975 | 0.992 |                229 |                 0.889 |
 | forpt             |         358 |  0.704 | 0.494 | 0.615 |    0.724 | 0.826 | 0.899 |                229 |                 0.714 |
-| lidr_std          |         358 |  0.719 | 0.523 | 0.636 |    0.725 | 0.834 | 0.91  |                229 |                 0.723 |
+| lidr_std          |         358 |  0.719 | 0.52  | 0.635 |    0.725 | 0.834 | 0.91  |                229 |                 0.723 |
 | lidr_std_terrain  |         358 |  0.767 | 0.603 | 0.687 |    0.784 | 0.879 | 0.943 |                229 |                 0.772 |
 | location_rff      |         358 |  0.858 | 0.685 | 0.789 |    0.885 | 0.961 | 0.991 |                229 |                 0.84  |
 | naip_clay         |         353 |  0.836 | 0.664 | 0.775 |    0.879 | 0.942 | 0.97  |                228 |                 0.844 |
@@ -315,16 +315,16 @@ Highest and lowest auroc per model (targets with >= 10 positive test rows; value
 
 Per-target metric: **r2**; 8 targets.
 
-| target                |   n_test | group     |   alphaearth_center |   forpt |   location_rff |   naip_clay |
-|:----------------------|---------:|:----------|--------------------:|--------:|---------------:|------------:|
-| AH_SagebrushCover_pct |     4949 | cover_gap |               0.533 |   0.152 |          0.245 |       0.528 |
-| AH_ShrubCover_pct     |     4949 | cover_gap |               0.546 |   0.169 |          0.161 |       0.501 |
-| GapCover_101_plus_pct |     4493 | cover_gap |               0.588 |   0.063 |          0.369 |       0.457 |
-| TotalFoliarCover_pct  |     4949 | cover_gap |               0.664 |   0.086 |          0.378 |       0.506 |
-| Hgt_Herbaceous_Avg_cm |     4851 | height    |               0.411 |   0.019 |          0.224 |       0.245 |
-| Hgt_Shrub_Avg_cm      |     4335 | height    |               0.347 |   0.182 |          0.169 |       0.264 |
-| Hgt_Woody_Avg_cm      |     4557 | height    |               0.463 |   0.547 |          0.122 |       0.401 |
-| NumSpp_Total_n        |     4949 | richness  |               0.296 |   0.17  |          0.145 |       0.22  |
+| target                |   n_test | group     |   alphaearth_center |   forpt |   lidr_std |   lidr_std_terrain |   location_rff |   naip_clay |
+|:----------------------|---------:|:----------|--------------------:|--------:|-----------:|-------------------:|---------------:|------------:|
+| AH_SagebrushCover_pct |     4949 | cover_gap |               0.533 |   0.152 |      0.053 |              0.246 |          0.245 |       0.528 |
+| AH_ShrubCover_pct     |     4949 | cover_gap |               0.546 |   0.169 |      0.046 |              0.192 |          0.161 |       0.501 |
+| GapCover_101_plus_pct |     4493 | cover_gap |               0.588 |   0.063 |      0.029 |              0.18  |          0.369 |       0.457 |
+| TotalFoliarCover_pct  |     4949 | cover_gap |               0.664 |   0.086 |      0.038 |              0.125 |          0.378 |       0.506 |
+| Hgt_Herbaceous_Avg_cm |     4851 | height    |               0.411 |   0.019 |      0.017 |              0.068 |          0.224 |       0.245 |
+| Hgt_Shrub_Avg_cm      |     4335 | height    |               0.347 |   0.182 |      0.129 |              0.175 |          0.169 |       0.264 |
+| Hgt_Woody_Avg_cm      |     4557 | height    |               0.463 |   0.547 |      0.553 |              0.558 |          0.122 |       0.401 |
+| NumSpp_Total_n        |     4949 | richness  |               0.296 |   0.17  |      0.047 |              0.139 |          0.145 |       0.22  |
 
 ## ofo_trees
 
