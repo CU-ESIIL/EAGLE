@@ -31,6 +31,11 @@ open questions, results and the dated log. Newest first in each log.
 2. **Light probes done 2026-11-29** in interactive job 24782747 (Results). Batch copies 24782601-03 also ran (21:32,
    same config, same numbers). lidR light with blm_aim r22.9: **done** (24782604/05, 2026-11-30 03:26; committed
    afe3162; other tasks' numbers unchanged). Light table complete.
+2a. **OFO light l2 tuning (user, 2026-11-30)**: batch job 24806293 (`light_retune_delta.sbatch --tasks ofo_trees`)
+   tunes one l2 for ofo_trees on train rows (`14_tune_light_l2.py` -> `light_l2.yaml`), then reruns every light probe
+   (features only, +loc, location). When done: check the l2 and the OFO numbers, refresh the light tables below, commit
+   `results/light`, `results.html`, `light_l2.yaml`. Partial run in the GPU job (killed at its end): CV best l2
+   AEF 1, NAIP 10 (vs the light default 1e-2).
 2b. **Light gain beyond location done 2026-11-30** (interactive GPU job 24805434; Results). Full-probe gains for
    forpt / lidR still open (1b); with final data, rerun the full `--with-location` probes for every model.
 3. ~~Compact the lidR feature shards~~ **done 2026-11-30**: one `part_00000.parquet` per radius (log below); loading
@@ -48,6 +53,10 @@ open questions, results and the dated log. Newest first in each log.
 
 ## Decisions (user)
 
+- **Light l2 per task for small tables** (2026-11-30): the user asked to tune ofo_trees' l2 and use it in the light
+  probe: one value for all feature sets, chosen on train rows (3-fold CV x 5 seeds; minimizes the mean shortfall from
+  each feature set's own best l2, over location, each set alone and location + each set). Stored in
+  `scripts/baseline_eval/light_l2.yaml`, read by `probes.light_l2`; other tasks stay at 1e-2.
 - **Light probe while data change** (2026-11-29): until tasks and features are final, probe with `02_linear_probe.py
   --light`: one fit at a fixed l2 = 1e-2 (no CV), all classes (min_count 1). Features only by default; the user asked
   for the light gain beyond location on 2026-11-30 (`--light --with-location` -> `results/light/<model>+loc/`).
@@ -322,6 +331,14 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-30 (NCSA Delta)
+
+- **OFO in the light gain table explained** (user question): 23 test plots in 7 bootstrap cells, so replicates with
+  2-3 distinct cells have a tiny target variance and R2 explodes (intervals -22..+2.6); and at l2 = 1e-2 location
+  alone overfits (R2 -0.38/-0.45), so the gains are measured against a broken baseline. User: tune OFO's l2 and use
+  it in the light probe. Added `14_tune_light_l2.py` (train rows only; writes `light_l2.yaml`), `probes.light_l2`
+  (used by `02 --light` and `06 --light` unless `--l2` is given) and `light_retune_delta.sbatch`. Tuning started in
+  the GPU job, which ended after AEF (best l2 1) and NAIP (10); full tuning + light reruns: job 24806293.
+  Not done: fixing the bootstrap R2 denominator (proposed, not asked for).
 
 - **Light gain beyond location** (user request; interactive GPU job 24805434, A100, 16 CPUs): `--light` and
   `--with-location` now combine (`probes.evaluate_gain(l2=...)`). All 5 feature sets x 15 tasks, 2-3 min per feature set

@@ -1112,3 +1112,11 @@ update the HTML results page for the light probe with the gains over location.
   `results/light/<model>+loc/`. Gains table in the working doc.
 - `12_results_html.py`: "Gain over location" mode (gain + 95% interval per task, interval plot and score table on
   expand). README and CLAUDE.md updated.
+
+## 2026-11-30: tuned light-probe l2 for ofo_trees
+
+Prompt: tune the l2 for OFO, then make the light probe use that l2 for OFO.
+- `14_tune_light_l2.py`: one l2 per task shared by all feature sets, from repeated 3-fold CV on train rows; writes
+  `scripts/baseline_eval/light_l2.yaml`. `probes.light_l2(task)` reads it (default 1e-2); `02_linear_probe.py --light`
+  and `06_location_baseline.py --light` use it unless `--l2` is passed.
+- `light_retune_delta.sbatch`: tuning + all light reruns, submitted as job 24806293 (interactive GPU job had ended).

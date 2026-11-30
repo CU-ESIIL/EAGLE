@@ -44,7 +44,6 @@ def main():
     a = ap.parse_args()
     if a.light:
         a.min_counts = [1]
-        a.l2 = 1e-2 if a.l2 is None else a.l2
     out = ROOT / "scripts/baseline_eval/results" / ("light" if a.light else "") / a.model
     out.mkdir(parents=True, exist_ok=True)
     from importlib import import_module
@@ -58,7 +57,8 @@ def main():
         X[~np.isfinite(task.df[["lat", "lon"]].to_numpy()).all(1)] = np.nan
         for min_count in ([None] if task.kind == "regression" else a.min_counts):
             # -> summary dict (headline metrics, row counts) and per-target DataFrame
-            s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count, l2=a.l2)
+            l2 = a.l2 if a.l2 is not None else (probes.light_l2(name) if a.light else None)
+            s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count, l2=l2)
             s.update(pooling="location", frac_year_clipped=task.meta["frac_year_clipped"], description=task.description)
             per.insert(1, "pooling", "location")
             per.insert(2, "min_count", min_count)

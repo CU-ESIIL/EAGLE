@@ -24,11 +24,25 @@ split is spatial and untouched).
 """
 
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from eagle_als import linear_probe as lp
+
+LIGHT_L2_DEFAULT = 1e-2  # light probe (02_linear_probe.py --light): fixed l2 of every task except those in
+LIGHT_L2_FILE = Path(__file__).resolve().parents[2] / "scripts/baseline_eval/light_l2.yaml"  # (14_tune_light_l2.py)
+
+
+def light_l2(task_name):
+    """Fixed l2 of the light probe for a task: the value tuned on train rows by 14_tune_light_l2.py (one value for
+    all feature sets, in scripts/baseline_eval/light_l2.yaml) if there is one, else LIGHT_L2_DEFAULT."""
+    import yaml
+
+    tuned = (yaml.safe_load(LIGHT_L2_FILE.read_text()) or {}) if LIGHT_L2_FILE.exists() else {}
+    return float(tuned.get(task_name, LIGHT_L2_DEFAULT))
+
 
 MIN_TRAIN = 20  # multiclass: rows per class in train
 MIN_TEST_CLASS = 5  # multiclass: rows per class in test

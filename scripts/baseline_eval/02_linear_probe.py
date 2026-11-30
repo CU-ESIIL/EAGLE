@@ -14,7 +14,8 @@ excluded columns come with it. The explicit --points / --embeddings / --naip-cla
         --features-dir ~/eagle_features
 
 Light probe (--light): a quick result on every task while the data and features still change. One fit per task at a
-fixed l2 (--l2, default 1e-2: the middle of the penalties CV picked across models and tasks, 1e-5..1e2) instead of
+fixed l2 (--l2 for every task; default: probes.light_l2(task) = 1e-2, the middle of the penalties CV picked across
+models and tasks, 1e-5..1e2, except small tasks tuned by 14_tune_light_l2.py, e.g. ofo_trees) instead of
 3-fold CV over 8 penalties (25 fits), all classes only (min_count 1). Writes
 results/light/<model>/ and results/light/summary.md (with --with-location: results/light/<model>+loc/, the three
 probes all at the fixed l2), so the full results are untouched. Numbers are lower than the
@@ -137,7 +138,7 @@ def main():
     ap.add_argument("--light", action="store_true",
                     help="quick probe: one fit at --l2 (no CV), min_count 1 only (combines with --with-location); "
                          "writes results/light/<model>/ (see the docstring)")
-    ap.add_argument("--l2", type=float, default=None, help="fixed l2 penalty, no CV (default with --light: 1e-2)")
+    ap.add_argument("--l2", type=float, default=None, help="fixed l2 penalty for every task, no CV (default with --light: probes.light_l2(task))")
     a = ap.parse_args()
     if a.features:
         if a.points != ap.get_default("points") or a.embeddings or a.naip_clay or a.exclude:
@@ -151,7 +152,6 @@ def main():
     a.model = a.model or a.features or "alphaearth"
     if a.light:
         a.min_counts = [1]
-        a.l2 = 1e-2 if a.l2 is None else a.l2
     if a.with_location:
         a.model += "+loc"
     out = ROOT / "scripts/baseline_eval/results" / ("light" if a.light else "") / a.model
@@ -182,6 +182,7 @@ def main():
         # Task: .df = locations (lat, lon, emb_year, is_test, als_site_id), .y = targets aligned to .df
         task = load_task(name, clip_years=(2010, 2021)) if a.naip_clay else load_task(name)  # NAIP years 2010-2021
         scenarios = [None] if task.kind == "regression" else a.min_counts
+        l2 = a.l2 if a.l2 is not None else (probes.light_l2(name) if a.light else None)
         for pooling, min_count in [(p, m) for p in a.pooling for m in scenarios]:
             if a.embeddings:
                 ids = task.df["als_site_id"] if "als_site_id" in task.df else pd.Series(index=task.df.index, dtype=object)
@@ -203,7 +204,7 @@ def main():
                 B = location.rff(task.df["lat"].to_numpy(), task.df["lon"].to_numpy())  # (n_rows, 192) location features
                 # -> summary and per-target table of the location + X probe, and the gain dict (scores, CI)
                 s, per, g = probes.evaluate_gain(task, X, B, n_jobs=a.n_jobs, min_count=min_count, n_boot=a.n_boot,
-                                                 l2=a.l2)
+                                                 l2=l2)
                 pooling += "+loc"
                 gains.append(dict(g, pooling=pooling))
                 if "gain" in g:
@@ -213,7 +214,7 @@ def main():
                 pd.DataFrame(gains).to_csv(out / "gains.csv", index=False)
             else:
                 # -> summary dict (headline metrics, row counts) and per-target DataFrame
-                s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count, l2=a.l2)
+                s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count, l2=l2)
             s.update(pooling=pooling, frac_year_clipped=task.meta["frac_year_clipped"], description=task.description)
             per.insert(1, "pooling", pooling)
             per.insert(2, "min_count", min_count)
