@@ -1,8 +1,9 @@
 #!/bin/bash
 # Linear probes (02_linear_probe.py) as a batch job on an NCSA Delta CPU node. Arguments go to 02_linear_probe.py;
 # run all tasks of a model in one job (the script rewrites results/<model>/summary.* with only the tasks it runs).
-#   sbatch scripts/baseline_eval/probe_delta.sbatch --naip-clay /work/hdd/bjud/sammlapp/benchmarking/naip_clay --model naip_clay
-#   sbatch scripts/baseline_eval/probe_delta.sbatch --embeddings <dir> --model <name>
+#   sbatch scripts/baseline_eval/probe_delta.sbatch --features naip_clay   (or alphaearth_center, forpt, lidr_std_terrain, lidr_std)
+#   sbatch scripts/baseline_eval/probe_delta.sbatch --embeddings <dir> --model <name>   (experiments)
+# Features are read from $EAGLE_FEATURES, else datasets/raw/features (a symlink to $WORK/benchmarking/features on Delta).
 # Budget: 16 cores x 4 h = 64 CPU-hours at most (AGENTS.md: ask the user before jobs above 300 CPU-hours). A full NAIP
 # Clay probe (1024-d, all tasks) is an estimated 25-45 CPU-hours; small requests start sooner (backfill).
 # Results are written to results/<model>/ in the repo after every task, so a time-out keeps finished tasks.

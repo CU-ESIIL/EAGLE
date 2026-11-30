@@ -9,7 +9,7 @@ Done when the job log $WORK/benchmarking/logs/lidr-metrics-<job>.out ends with "
 prints "[lidr] r=<R> m: N done, 0 cached cookies to process" per radius. Directly:
 
     pixi run --manifest-path envs/eagle-bench/pixi.toml env PYTHONPATH=src python scripts/baseline_eval/05_lidr_metrics.py \
-        --cache $WORK/benchmarking/als_cache --out $WORK/benchmarking/features/lidr_stdmetrics --workers 28
+        --cache $WORK/benchmarking/als_cache --workers 28     # writes <features dir>/lidr_stdmetrics/r<R>
     ... --radii 22.9                    # only the sites of tables with this (capped) radius
     ... --limit 50                      # trial
 
@@ -26,8 +26,8 @@ Memory: 100 m cookies have up to ~1M points; 92 workers x batch 10 was OOM-kille
 Probe with and without the terrain columns ({radius} = each task's lidar radius). Intensity metrics (i*), n and area are
 stored but excluded from the probe (uncalibrated across collections / pulse density; decision 2026-11-29):
 
-    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$" --model lidr_std_terrain
-    python scripts/baseline_eval/02_linear_probe.py --embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$|^terrain_|^n_ground$" --model lidr_std
+    python scripts/baseline_eval/02_linear_probe.py --features lidr_std_terrain     # excludes ^i|^n$|^area$
+    python scripts/baseline_eval/02_linear_probe.py --features lidr_std             # also ^terrain_|^n_ground$
 """
 
 import argparse
@@ -46,6 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from eagle_als.cache import cookie_path, read_manifest  # noqa: E402
 from eagle_als.fetch import load_cookie  # noqa: E402
+from eagle_bench.feature_sets import features_dir  # noqa: E402
 from eagle_bench.tasks import lidar_site_radii  # noqa: E402
 
 BENCH = Path("/home/jovyan/data-store/data/iplant/home/shared/esiil/als/benchmarking")
@@ -76,7 +77,7 @@ def main():
     """Work out the (site, radius) pairs still to compute and run the metrics for each radius."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(BENCH / "als_cache"))
-    ap.add_argument("--out", default=str(BENCH / "features/lidr_stdmetrics"))
+    ap.add_argument("--out", default=str(features_dir() / "lidr_stdmetrics"))  # eagle_bench.feature_sets
     ap.add_argument("--radius-m", default="task", help="'task' (registry radius per task, capped; default) or a disc radius "
                     "in m for every site (experiments only: use a separate --out)")
     ap.add_argument("--radii", default=None, help="with --radius-m task: only these radii (comma list)")

@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from eagle_als.cache import cookie_path, read_manifest  # noqa: E402
 from eagle_als.fetch import load_cookie  # noqa: E402
 from eagle_bench import forpt  # noqa: E402
+from eagle_bench.feature_sets import features_dir  # noqa: E402
 from eagle_bench.tasks import lidar_site_radii  # noqa: E402
 
 BENCH = Path("/home/jovyan/data-store/data/iplant/home/shared/esiil/als/benchmarking")
@@ -37,7 +38,7 @@ def main():
     """Work out the (site, radius) pairs to embed, skip those already in a shard, and embed the rest per radius."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(BENCH / "als_cache"))
-    ap.add_argument("--out", default=str(BENCH / "embeddings/forpt"))
+    ap.add_argument("--out", default=str(features_dir() / "forpt"))  # eagle_bench.feature_sets
     ap.add_argument("--radius-m", default="task", help="'task' (registry radius per task, capped; default) or a disc radius "
                     "in m for every site (experiments only: use a separate --out)")
     ap.add_argument("--radii", default=None, help="with --radius-m task: only these radii (comma list)")

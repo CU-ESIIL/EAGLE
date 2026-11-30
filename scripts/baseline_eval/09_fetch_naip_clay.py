@@ -1,7 +1,7 @@
 """Clay v1.5 NAIP embeddings averaged over a disc around every benchmark point, one disc radius per task.
 
     python scripts/baseline_eval/09_fetch_naip_clay.py --out $BENCH/naip_clay --workers 16
-    python scripts/baseline_eval/02_linear_probe.py --naip-clay $BENCH/naip_clay --model naip_clay --n-jobs 4
+    python scripts/baseline_eval/02_linear_probe.py --features naip_clay --n-jobs 4
 
 Radii (metres, 0 = the chip under the point) are the `radius` of each task's table in datasets/registry.yaml (task ->
 table by name prefix: lfrdb_ecosys -> lfrdb); blank ones use --default-radius (50 m). A file of
@@ -9,10 +9,12 @@ table by name prefix: lfrdb_ecosys -> lfrdb); blank ones use --default-radius (5
 chips are not stored. What is kept in <out>:
   naip_index.parquet           list of the ~1.2 M files (built once, 3 min)
   partial/part_<n>.npz         resume checkpoint: per (point, radius, file) matched samples and weighted sum
-  pooled/<task>.parquet        the result: key, lat, lon, emb_year, radius, naip_year, coverage, e0000..e1023
+and the result goes to --pooled-out (default <features dir>/naip_clay, eagle_bench.feature_sets; <out>/pooled with
+--max-points):
+  <task>.parquet               key, lat, lon, emb_year, radius, naip_year, coverage, e0000..e1023
 Changing a radius or adding points only fetches the files whose (point, radius) pairs are not in partial/ yet.
 `coverage` = share of the disc's samples that fell on a chip (NaN-free rows need > 0). `naip_year` is the image year
-at the point. Rerunning with everything done just rewrites pooled/.
+at the point. Rerunning with everything done just rewrites the pooled tables.
 """
 
 import argparse
@@ -28,7 +30,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from eagle_als import registry  # noqa: E402
-from eagle_bench import aef, naip_clay as N  # noqa: E402
+from eagle_bench import aef, feature_sets, naip_clay as N  # noqa: E402
 from eagle_bench.tasks import TASKS, load_task  # noqa: E402
 
 
@@ -69,10 +71,16 @@ def main():
     ap.add_argument("--max-points", type=int, default=None, help="random subset of points (testing)")
     ap.add_argument("--default-radius", type=float, default=50.0, help="metres, for tables without a registry `radius`")
     ap.add_argument("--rebuild-index", action="store_true")
+    ap.add_argument("--pooled-out", default=None, help="where the per-task tables go (default: <features dir>/naip_clay, "
+                    "or <out>/pooled with --max-points so a test run never overwrites the real tables)")
+    ap.add_argument("--features-dir", default=None, help="see eagle_bench.feature_sets (default $EAGLE_FEATURES, "
+                    "else datasets/raw/features)")
     a = ap.parse_args()
     out = Path(a.out)
     (out / "partial").mkdir(parents=True, exist_ok=True)
-    (out / "pooled").mkdir(exist_ok=True)
+    pooled = Path(a.pooled_out) if a.pooled_out else (
+        out / "pooled" if a.max_points else feature_sets.features_dir(a.features_dir) / "naip_clay")
+    pooled.mkdir(parents=True, exist_ok=True)
     radii = task_radii(a.tasks, yaml.safe_load(open(a.radii)) if a.radii else None, a.default_radius)
 
     # ---- points: one row per (lat, lon, target year), with every radius some task wants for it
@@ -179,7 +187,7 @@ def main():
     for name, df in frames.items():
         sub = df.drop_duplicates("key")
         tab = sub.join(res, on=["key", "radius"], how="left").drop(columns="n")
-        tab.to_parquet(out / f"pooled/{name}.parquet")
+        tab.to_parquet(pooled / f"{name}.parquet")
         have = tab[cols[0]].notna()
         print(f"[naip] pooled {name} (radius {sub['radius'].iat[0]:.0f} m): {have.sum()}/{len(tab)} points with an embedding; "
               f"median coverage {tab.loc[have, 'coverage'].median():.2f}; "

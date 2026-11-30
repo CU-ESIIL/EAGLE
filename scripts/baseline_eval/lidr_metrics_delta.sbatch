@@ -5,7 +5,7 @@
 #   sbatch scripts/baseline_eval/lidr_metrics_delta.sbatch --radii 22.9    # only sites of tables with this radius
 # Extra arguments go to 05_lidr_metrics.py and override the defaults below (last one wins). Do not pass --radius-m <number>
 # here: it computes that disc for every site into the task dirs (see the script's docstring).
-# Output: $WORK/benchmarking/features/lidr_stdmetrics/r<R>/part_*.parquet. Log: $WORK/benchmarking/logs/lidr-metrics-<job>.out.
+# Output: $WORK/benchmarking/features/lidr_stdmetrics/r<R>/part_*.parquet (the features dir, eagle_bench.feature_sets). Log: $WORK/benchmarking/logs/lidr-metrics-<job>.out.
 # Finished = log ends with "[lidr_delta] <date> done" (sacct State COMPLETED) and has no "[lidr] batch ... failed" lines;
 # per radius it prints "[lidr] r=<R> m: N done, M cached cookies to process" and progress "[lidr] n/M ...".
 # Cost: ~1.2 core-s per 50 m cookie, ~7 core-s per 100 m cookie: the full run (82k cookies) took 1 h 20 min for r100.

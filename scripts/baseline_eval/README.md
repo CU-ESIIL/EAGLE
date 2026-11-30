@@ -155,21 +155,20 @@ returned without error (check `sacct -j <jobid>` too). The header of each file h
 | site table (one row per lidar location) | `python 03_lidar_sites.py --out $W/als_cache/sites.parquet` | `sites.parquet` | prints site counts |
 | lidar cookie download | `BENCH=$W WORKERS=64 bash run_lidar_cache.sh --max-hours 7` (tmux) | `$W/als_cache/cookies` | manifest has no pending sites (`read_manifest(...).status.value_counts()`) |
 | cookie coverage QC | `10_cookie_qc.py --cache $W/als_cache --workers 28` | `qc_r50.parquet` | prints flagged counts |
-| AlphaEarth | `01_extract_aef_ee.py --project eagle-lidar` | `$W/aef/points_ee` | prints per-task counts; rerun extracts nothing |
-| Clay NAIP | `09_fetch_naip_clay.py --out $W/naip_clay --workers 16` | `$W/naip_clay/pooled/<task>.parquet` | prints per-task coverage |
-| ForPT | `sbatch -p gpuA100x4 -t 16:00:00 embed_forpt_delta.sbatch` (task radii by default) | `$W/embeddings/forpt/r<R>_z` | log `forpt-embed-<job>.out` ends with `done` |
-| lidR stdmetrics | `sbatch lidr_metrics_delta.sbatch` (task radii, 64 workers x batch 2) | `$W/features/lidr_stdmetrics/r<R>` | log `lidr-metrics-<job>.out` ends with `done`, no `batch ... failed` lines |
+| AlphaEarth | `01_extract_aef_ee.py --project eagle-lidar` | `$F/alphaearth` | prints per-task counts; rerun extracts nothing |
+| Clay NAIP | `09_fetch_naip_clay.py --out $W/naip_clay --workers 16` (working files) | `$F/naip_clay/<task>.parquet` | prints per-task coverage |
+| ForPT | `sbatch -p gpuA100x4 -t 16:00:00 embed_forpt_delta.sbatch` (task radii by default) | `$F/forpt/r<R>_z` | log `forpt-embed-<job>.out` ends with `done` |
+| lidR stdmetrics | `sbatch lidr_metrics_delta.sbatch` (task radii, 64 workers x batch 2) | `$F/lidr_stdmetrics/r<R>` | log `lidr-metrics-<job>.out` ends with `done`, no `batch ... failed` lines |
 | merge small shards | `13_compact_shards.py <dirs> --trash $W/trash` (no job may use the dirs meanwhile) | one `part_00000.parquet` per dir | prints rows per dir; old shards in `$W/trash` |
 | probe | `sbatch probe_delta.sbatch <args>` (all tasks of one feature set per job) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
 | combined table | `07_unified_summary.py` (also run by every probe) | `results/summary.md`, `results/results.html` | |
 
-Probe arguments per feature set (`02_linear_probe.py`; location and SatCLIP have their own scripts, `06_` and `08_`):
-
-    --points datasets/raw/aef/points_ee --pooling center --model alphaearth_center
-    --naip-clay $W/naip_clay --model naip_clay
-    --embeddings '$W/embeddings/forpt/r{radius}_z' --model forpt
-    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$" --model lidr_std_terrain
-    --embeddings '$W/features/lidr_stdmetrics/r{radius}' --exclude "^i|^n$|^area$|^terrain_|^n_ground$" --model lidr_std
+Probe one feature set by name (`02_linear_probe.py --features <name>`): `alphaearth_center`, `naip_clay`, `forpt`,
+`lidr_std_terrain`, `lidr_std`. The name sets the results name, the input path under `$F`, the AEF pooling and the
+excluded lidR columns (table in `src/eagle_bench/feature_sets.py`; lidR leaves out `^i|^n$|^area$`, and `lidr_std`
+also `^terrain_|^n_ground$`). SatCLIP: `08_satclip_probe.py --model satclip_l10` (or `_l40`). Location:
+`06_location_baseline.py`. The explicit `--points` / `--embeddings` / `--naip-clay` / `--exclude` flags remain for
+experiments.
 
 Add `--with-location` to any of these to measure what the features add beyond location: location alone, the
 features alone and both are probed on the same rows, and `results/<model>+loc/gains.md` gives the gain with a
@@ -182,6 +181,30 @@ Radii: `04` and `05` default to `--radius-m task`. A numeric `--radius-m` comput
 same `r<R>` dirs, so use it only for experiments and with a separate `--out`. After a registry radius changes, run
 only the new radius with `--radii <R>`. Adding a dataset: site table, cookie download, then each feature script; all
 of them skip what is already done.
+
+## Feature storage and running probes on another machine
+
+Every derived feature set lives in one features directory `$F` (on Delta `$W/features`, linked from the repo as
+`datasets/raw/features`). The probe scripts read it from `--features-dir`, else `$EAGLE_FEATURES`, else
+`datasets/raw/features`; the producers (`01_extract_aef_ee.py`, `04_`, `05_`, `09_`) write into it by default.
+
+    $F/alphaearth/part_<task>_<n>.parquet     AlphaEarth points (64-d)                 45 MB
+    $F/naip_clay/<task>.parquet               Clay NAIP, pooled per point (1024-d)      0.7 GB
+    $F/forpt/r<R>_z/part_*.parquet            ForPT per lidar radius (1008-d)           0.6 GB
+    $F/lidr_stdmetrics/r<R>/part_*.parquet    lidR stdmetrics + terrain per radius     <0.1 GB
+    $F/satclip/satclip-vit16-l{10,40}.ckpt    SatCLIP weights (embedded on the fly)     0.2 GB
+
+Working files stay outside it: cookies (`$W/als_cache`), NAIP partial sums and file index (`$W/naip_clay`), the AEF
+COG index (`$W/aef`), ForPT weights. To probe elsewhere (e.g. a laptop): copy `$F` (1.6 GB, about 250 files) and
+`git pull` (the eval tables and `registry.yaml` are in git), then
+
+    rsync -a delta:/work/hdd/bjud/sammlapp/benchmarking/features/ ~/eagle_features/
+    export EAGLE_FEATURES=~/eagle_features        # or pass --features-dir ~/eagle_features
+    PYTHONPATH=src python scripts/baseline_eval/02_linear_probe.py --features forpt --light
+
+Environment: the CPU stack (pandas, pyarrow, numpy, scipy, scikit-learn, torch, pyyaml, tabulate); SatCLIP also needs
+the `satclip` package. Feature dirs must hold only `part_*.parquet` shards (lidR, ForPT): merge many small shards with
+`13_compact_shards.py` before copying.
 
 ## Results
 

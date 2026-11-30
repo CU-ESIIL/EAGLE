@@ -25,7 +25,7 @@ nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader -l 10 |
 SMI=$!
 ulimit -c 0
 ~/.pixi/bin/pixi run --manifest-path envs/litept-gpu/pixi.toml env PYTHONPATH=src OMP_NUM_THREADS=4 \
-    python scripts/baseline_eval/04_embed_forpt.py --cache "$W/als_cache" --out "$W/embeddings/forpt" \
+    python scripts/baseline_eval/04_embed_forpt.py --cache "$W/als_cache" --out "$W/features/forpt" \
     --weights "$W/forpt_weights/epoch_30.pth" --io-workers "$((SLURM_CPUS_PER_TASK - 2))" "$@"
 kill $SMI 2>/dev/null || true
 echo "[forpt_delta] $(date) done"

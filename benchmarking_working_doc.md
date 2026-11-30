@@ -133,8 +133,8 @@ Plot area 0.02-4 ha stays: report results by plot size class, consider area weig
 Notes per model:
 
 - **AlphaEarth:** trained on Sentinel-1/2, Landsat, GEDI, DEM, climate and geotagged text. Year = survey year clipped to
-  2017-2025. Validated against the COG files (cosine median 1.000). Points on Delta: `$WORK/benchmarking/aef/points_ee`
-  (repo symlink `datasets/raw/aef`).
+  2017-2025. Validated against the COG files (cosine median 1.000). Points on Delta: `$WORK/benchmarking/features/alphaearth`
+  (features dir, log 2026-11-30).
 - **ForPT** (`prs-eth/ForPT`, `epoch_30.pth`, LitePT-S 12.4M params): the teacher backbone loads into EAGLE's vendored
   LitePT with every key matching. Recipe from ForPT's linear-probe configs: xyz only, CenterShift, 5 cm grid, all 5
   encoder stages up-cast and concatenated, mean over points. Domain gap: pretrained on dense forest scans (ALS/ULS/MLS);
@@ -281,6 +281,16 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- **One features directory** (user request: copy one dir, pass one argument). All derived features moved (`mv`,
+  same filesystem) to `$WORK/benchmarking/features/` (1.6 GB, ~230 files; repo symlink `datasets/raw/features`):
+  `alphaearth/` (was `aef/points_ee`), `naip_clay/<task>.parquet` (was `naip_clay/pooled`), `forpt/r<R>_z/` (was
+  `embeddings/forpt`), `lidr_stdmetrics/r<R>/`, `satclip/*.ckpt` (was `satclip_weights`). Working files (cookies, NAIP
+  partials and index, AEF COG index, ForPT weights) stay where they were. `src/eagle_bench/feature_sets.py` maps model
+  name -> path, pooling and excluded columns; probe with `02_linear_probe.py --features <name> [--features-dir DIR]`
+  (or `$EAGLE_FEATURES`), SatCLIP with `08_satclip_probe.py --model satclip_l10`. Producers (`01_extract_aef_ee`, `04`,
+  `05`, `09` with new `--pooled-out`) write there by default. Smoke test on ofo_trees + nlcd (light) for all five
+  sets: nlcd scores identical to the committed light results. How to copy and run elsewhere:
+  `scripts/baseline_eval/README.md`, "Feature storage".
 - **Data audit** (user request). `scripts/validate_datasets.py`: all 10 registry tables load, warnings only
   (unverified CRS: lfrdb, snapshot_usa, satbird_winter, bbs, butterflies; test share far from 0.5: vegbench 0.32,
   satbird_winter 0.13, ofo_trees 0.21, all from published / unit splits; bbs has no `year_diff_AWS`).

@@ -1063,3 +1063,15 @@ Prompt: a visual next to the tables: mean and distribution of per-target scores 
   IQR box + median, mean diamond with the value printed; one panel per target group for blm_aim / ofo_trees; dashed
   chance / zero line; hover tooltip with target, value, n_test). Follows the panel's metric and filters. Layout checked
   by rasterising the generated SVG (blm_aim, bbs_occurrence).
+
+## 2026-11-30: one directory for all derived features
+
+Prompt: keep the derived features in one dedicated directory that can be copied as is and passed to the probe
+scripts as one argument (to run the probes on a laptop).
+- Moved alphaearth, naip_clay (pooled), forpt, lidr_stdmetrics and the SatCLIP checkpoints under
+  `$WORK/benchmarking/features/` (repo symlink `datasets/raw/features`).
+- `src/eagle_bench/feature_sets.py`: features dir (`--features-dir` > `$EAGLE_FEATURES` > `datasets/raw/features`) and
+  the model -> path/pooling/exclude table. `02_linear_probe.py --features <name>`, `08_satclip_probe.py` finds its
+  checkpoint; producers default to the features dir; `09_fetch_naip_clay.py --pooled-out`.
+- Docs: `scripts/baseline_eval/README.md` ("Feature storage and running probes on another machine"), CLAUDE.md,
+  working doc. Smoke-tested all five feature sets (results unchanged).

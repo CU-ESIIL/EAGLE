@@ -5,8 +5,7 @@ pixels. Centre pixel only (columns c00..c63); disc columns are not produced, so 
 
     python scripts/baseline_eval/01_extract_aef_ee.py --project eagle-lidar             # all tasks
     python scripts/baseline_eval/01_extract_aef_ee.py --project eagle-lidar --tasks nlcd
-    python scripts/baseline_eval/02_linear_probe.py --points datasets/raw/aef/points_ee --pooling center \
-        --model alphaearth_center --n-jobs 4
+    python scripts/baseline_eval/02_linear_probe.py --features alphaearth_center --n-jobs 4
 
 Output: one shard per task and run in <out>/part_<task>_<n already done>.parquet (key, lat, lon, emb_year, aef_year, c00..c63).
 Rerunning skips points already extracted.
@@ -21,6 +20,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from eagle_bench import aef, aef_ee  # noqa: E402
+from eagle_bench.feature_sets import features_dir  # noqa: E402
 from eagle_bench.tasks import TASKS, load_task  # noqa: E402
 
 
@@ -29,7 +29,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--project", required=True, help="Earth Engine cloud project id")
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
-    ap.add_argument("--out", default=str(aef.CACHE_DIR / "points_ee"))
+    ap.add_argument("--out", default=str(features_dir() / "alphaearth"))  # eagle_bench.feature_sets
     ap.add_argument("--batch-size", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=8, help="concurrent Earth Engine requests")
     a = ap.parse_args()

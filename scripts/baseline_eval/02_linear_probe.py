@@ -5,6 +5,14 @@
     python scripts/baseline_eval/02_linear_probe.py --min-counts 20        # only the ">= 20 per split" class set
     python scripts/baseline_eval/02_linear_probe.py --light --embeddings ... --model forpt   # quick probe (below)
 
+Normal use: name a feature set; its files are found under one features directory (eagle_bench.feature_sets: the
+--features-dir argument, else $EAGLE_FEATURES, else datasets/raw/features), and the model name, paths, pooling and
+excluded columns come with it. The explicit --points / --embeddings / --naip-clay flags below are for experiments.
+
+    python scripts/baseline_eval/02_linear_probe.py --features forpt                   # alphaearth_center, naip_clay,
+    python scripts/baseline_eval/02_linear_probe.py --features lidr_std --light \       # forpt, lidr_std_terrain, lidr_std
+        --features-dir ~/eagle_features
+
 Light probe (--light): a quick result on every task while the data and features still change. One fit per task at a
 fixed l2 (--l2, default 1e-2: the middle of the penalties CV picked across models and tasks, 1e-5..1e2) instead of
 3-fold CV over 8 penalties (25 fits), all classes only (min_count 1), features only (no --with-location). Writes
@@ -32,7 +40,7 @@ task are matched on `task.df.als_site_id` (rows without a cookie count as n_no_e
         ("{radius}" = each task's lidar radius: registry radius capped at 100 m, eagle_bench.tasks.lidar_radius)
 
 Clay v1.5 NAIP embeddings, disc-averaged per point with a radius per task (from 09_fetch_naip_clay.py; the
-radius is read from the pooled tables): `--naip-clay datasets/raw/naip_clay --model naip_clay`.
+radius is read from the pooled tables): `--features naip_clay` (or `--naip-clay <dir of <task>.parquet>`).
 
 What a feature set adds beyond location (--with-location)
 ---------------------------------------------------------
@@ -94,7 +102,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from eagle_bench import aef, location, probes  # noqa: E402
+from eagle_bench import aef, feature_sets, location, probes  # noqa: E402
 from eagle_bench.tasks import TASKS, lidar_radius, load_task  # noqa: E402
 
 HEADLINE = dict(multiclass=["bal_acc", "macro_f1", "acc", "chance", "n_classes"],
@@ -109,13 +117,17 @@ def main():
     summary.csv / per_target.csv / summary.md (and gains.* with --with-location), then refresh the unified summary."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
+    ap.add_argument("--features", default=None, choices=list(feature_sets.FEATURE_SETS),
+                    help="feature set to probe; sets --model, the input paths, --pooling and --exclude")
+    ap.add_argument("--features-dir", default=None,
+                    help="directory holding every feature set (default $EAGLE_FEATURES, else datasets/raw/features)")
     ap.add_argument("--points", default=str(aef.CACHE_DIR / "points"))
     ap.add_argument("--pooling", nargs="*", default=["disc", "center"], choices=["disc", "center"])  # AEF only
     ap.add_argument("--min-counts", nargs="*", type=int, default=[20, 1])
-    ap.add_argument("--model", default="alphaearth")
+    ap.add_argument("--model", default=None, help="results name (default: --features, else alphaearth)")
     ap.add_argument("--n-jobs", type=int, default=-1)
     ap.add_argument("--embeddings", default=None, help="dir of parquet shards keyed by als_site_id (lidar features)")
-    ap.add_argument("--naip-clay", default=None, help="dir written by 09_fetch_naip_clay.py (pooled/<task>.parquet)")
+    ap.add_argument("--naip-clay", default=None, help="dir of <task>.parquet tables (09_fetch_naip_clay.py)")
     ap.add_argument("--exclude", default=None, help="regex of feature columns to leave out (with --embeddings)")
     ap.add_argument("--with-location", action="store_true",
                     help="also probe location alone and location + features on the same rows; writes results/<model>+loc/ "
@@ -126,6 +138,16 @@ def main():
                          "writes results/light/<model>/ (see the docstring)")
     ap.add_argument("--l2", type=float, default=None, help="fixed l2 penalty, no CV (default with --light: 1e-2)")
     a = ap.parse_args()
+    if a.features:
+        if a.points != ap.get_default("points") or a.embeddings or a.naip_clay or a.exclude:
+            ap.error("--features sets the inputs; drop --points / --embeddings / --naip-clay / --exclude")
+        spec = feature_sets.resolve(a.features, a.features_dir)
+        key = dict(aef="points", naip_clay="naip_clay", cookie="embeddings")[spec["kind"]]
+        setattr(a, key, spec["path"])
+        a.exclude = spec.get("exclude")
+        if spec["kind"] == "aef":
+            a.pooling = [spec["pooling"]]
+    a.model = a.model or a.features or "alphaearth"
     if a.light:
         if a.with_location:
             ap.error("--light runs features only; drop --with-location")
@@ -171,7 +193,9 @@ def main():
                 X = emb.reindex(ids).to_numpy(np.float32)
                 X = impute_train_median(X, ~task.df["is_test"].to_numpy())
             elif a.naip_clay:
-                tab = pd.read_parquet(Path(a.naip_clay) / "pooled" / f"{name}.parquet").drop_duplicates("key").set_index("key")
+                nd = Path(a.naip_clay)
+                nd = nd / "pooled" if (nd / "pooled").is_dir() else nd  # a 09_fetch_naip_clay.py --out dir also works
+                tab = pd.read_parquet(nd / f"{name}.parquet").drop_duplicates("key").set_index("key")
                 pooling = f"naip_r{int(tab['radius'].iloc[0])}m"
                 X = tab[[c for c in tab.columns if re.fullmatch(r"e\d{4}", c)]].reindex(aef.point_key(task.df)).to_numpy(np.float32)
             else:

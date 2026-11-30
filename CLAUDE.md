@@ -81,15 +81,15 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
 
 | step | state | how to resume / next |
 |---|---|---|
-| AlphaEarth, centre pixel, all tasks | **done** 2026-11-10 (torch probe rerun 2026-11-12) | `results/alphaearth_center/`; embeddings `$WORK/benchmarking/aef/points_ee` on Delta (via symlink `datasets/raw/aef`) |
+| AlphaEarth, centre pixel, all tasks | **done** 2026-11-10 (torch probe rerun 2026-11-12) | `results/alphaearth_center/`; embeddings `$WORK/benchmarking/features/alphaearth` (features dir, below) |
 | AlphaEarth after SatBird → `satbird_winter_occupancy` | re-extracted (18,379 new points); probes rerun | check `results/alphaearth_center/summary.md` has `satbird_winter_occupancy` |
 | Lidar site table | **done**: 86,150 unique sites in `$BENCH/als_cache/sites.parquet` | rerun `scripts/baseline_eval/03_lidar_sites.py` when a dataset changes |
 | Lidar cookie cache (Delta) | **done** 2026-11-12 04:43 CST in `$WORK/benchmarking/als_cache`: 82,160 ok, 3,892 empty, 98 too few points, 0 errors (the 46 noise-rejected sites were refetched with the fixed noise filter) | rerun `run_lidar_cache.sh` (BENCH=$WORK/benchmarking) only when the site table changes |
 | Lidar cookie cache (CyVerse) | started 2026-11-10 in tmux `als_cache` on CyVerse (~1.1 cookies/s); state unknown from Delta | separate copy under the CyVerse `$BENCH`; large-data work now on Delta/Bridges-2 (AGENTS.md) |
-| ForPT embedder | **done** 2026-11-12 at the task radii capped at 100 m: jobs 23829140 (r15/30/50, 58 min) and 23829141 (r100, 6.4 h); rows r15 875, r30 6,061, r50 25,227, r100 51,533; 131 empty-disc cookies failed (expected, edge sites) | output `$WORK/benchmarking/embeddings/forpt/r<R>_z`; logs `$WORK/benchmarking/logs/forpt-embed-<job>.out`; rerun `sbatch -p gpuA100x4 -t 16:00:00 scripts/baseline_eval/embed_forpt_delta.sbatch` (task radii by default) only if the cache changes |
+| ForPT embedder | **done** 2026-11-12 at the task radii capped at 100 m: jobs 23829140 (r15/30/50, 58 min) and 23829141 (r100, 6.4 h); rows r15 875, r30 6,061, r50 25,227, r100 51,533; 131 empty-disc cookies failed (expected, edge sites) | output `$WORK/benchmarking/features/forpt/r<R>_z`; logs `$WORK/benchmarking/logs/forpt-embed-<job>.out`; rerun `sbatch -p gpuA100x4 -t 16:00:00 scripts/baseline_eval/embed_forpt_delta.sbatch` (task radii by default) only if the cache changes |
 | ForPT probes | **done** 2026-11-25 (torch probe on the interactive A100, env `envs/litept-gpu`, which now has `tabulate` (user, 2026-11-29), so probes can run on a GPU node) | `scripts/baseline_eval/results/forpt/`; log `$WORK/benchmarking/logs/probe_forpt.log`; comparison in the working doc |
-| lidR stdmetrics (+terrain) | **done** 2026-11-25 at the task radii (job 24526193; r15 875, r30 6,061, r50 24,171, r100 51,533 rows); blm_aim r22.9 done 2026-11-29 (24782437). Shards merged to one file per radius 2026-11-30 (`13_compact_shards.py`; new runs write ~5,000-row parts). Accidental argument-less job 24730284 (fixed 50 m for every site) quarantined in `$WORK/benchmarking/trash/`; `--radius-m task` is now the default | probe: `--embeddings '$WORK/benchmarking/features/lidr_stdmetrics/r{radius}'` with `--exclude "^i\|^n$\|^area$"` (intensity, point count: decision 2026-11-29), and without terrain `--exclude "^i\|^n$\|^area$\|^terrain_\|^n_ground$"`; blm_aim: `sbatch scripts/baseline_eval/lidr_metrics_delta.sbatch --radii 22.9`. Usage and completion checks per step: `scripts/baseline_eval/README.md` |
-| Clay v1.5 NAIP embeddings | **done** 2026-11-12 on Delta: fetch (32,593 files / 253 GB streamed, 0 failed; 87,298/87,749 points with an embedding; pooled tables `$WORK/benchmarking/naip_clay/pooled/`) and probe with the torch linear probe (all 15 tasks, 40 min on 32 CPUs) | `results/naip_clay/summary.md`; results table in the working doc |
+| lidR stdmetrics (+terrain) | **done** 2026-11-25 at the task radii (job 24526193; r15 875, r30 6,061, r50 24,171, r100 51,533 rows); blm_aim r22.9 done 2026-11-29 (24782437). Shards merged to one file per radius 2026-11-30 (`13_compact_shards.py`; new runs write ~5,000-row parts). Accidental argument-less job 24730284 (fixed 50 m for every site) quarantined in `$WORK/benchmarking/trash/`; `--radius-m task` is now the default | probe: `02_linear_probe.py --features lidr_std_terrain` (leaves out intensity `^i`, `^n$`, `^area$`: decision 2026-11-29) and `--features lidr_std` (also without terrain); blm_aim: `sbatch scripts/baseline_eval/lidr_metrics_delta.sbatch --radii 22.9`. Usage and completion checks per step: `scripts/baseline_eval/README.md` |
+| Clay v1.5 NAIP embeddings | **done** 2026-11-12 on Delta: fetch (32,593 files / 253 GB streamed, 0 failed; 87,298/87,749 points with an embedding; pooled tables `$WORK/benchmarking/features/naip_clay/`) and probe with the torch linear probe (all 15 tasks, 40 min on 32 CPUs) | `results/naip_clay/summary.md`; results table in the working doc |
 | Linear probe = torch (2026-11-12) | **all probes use `eagle_als.linear_probe`** (one `nn.Linear`, full-batch L-BFGS, class-balanced, l2 from 1e2..1e-5 by 3-fold CV). Reruns **done** 2026-11-12 on Delta for alphaearth_center, location_rff, satclip_l10/l40 (logs `$WORK/benchmarking/logs/probe_*.log`) and naip_clay; comparison table in the working doc | lidR still to probe |
 | BLM AIM eval table | **rebuilt** 2026-11-28: `data_cleaning/blm_aim/01..04`, 9,911 rows (+678 from 2025), radius 22.9 m, 8 targets in 3 groups (`targets.yaml`), raw gdb at `$WORK/datasets_raw/blm_aim` | features for the new rows / new radius and the blm_aim probes not rerun (working doc, next step 0) |
 | Gain beyond location (`--with-location`) | alphaearth_center, naip_clay **done** 2026-11-29 (committed); forpt and lidR full probes cancelled (user: light probes until data are final). ForPT r22.9 embeddings done (24782376) | logs `$WORK/benchmarking/logs/eagle-probe-<job>.out`; results `scripts/baseline_eval/results/<model>[+loc]/` (`gains.md`); commit them and add the gains table to the working doc |
@@ -100,7 +100,7 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
 
 ## Pipeline (scripts/baseline_eval/)
 
-1. `01_extract_aef_ee.py --project eagle-lidar` → `$BENCH/aef/points_ee/part_<task>_<n>.parquet` (resumable).
+1. `01_extract_aef_ee.py --project eagle-lidar` → `<features>/alphaearth/part_<task>_<n>.parquet` (resumable).
    (`01_extract_aef.py` = COG route, ~1 TB; only used for NLCD validation.)
 2. `02_linear_probe.py` → `results/<model>/{summary.csv,per_target.csv,summary.md}`. It rewrites the summary with
    only the tasks it runs: always run all tasks for a model. AEF: `--points ... --pooling center`; cookie-keyed
@@ -110,7 +110,14 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
    `07_unified_summary.py` also rebuilds `results/results.html` (`12_results_html.py`): interactive, self-contained
    page, task scores expandable into per-target results (user request 2026-11-30). Commit it with the results.
 3. `03_lidar_sites.py` → site table for the shared cookie cache (priority order: small tasks first, SatBird last).
-4. `04_embed_forpt.py` → `$BENCH/embeddings/forpt/r<radius>_<z|hag>/part_*.parquet` (1008-d, resumable).
+4. `04_embed_forpt.py` → `<features>/forpt/r<radius>_<z|hag>/part_*.parquet` (1008-d, resumable).
+
+**Feature storage (2026-11-30):** every derived feature set is in one directory, `<features>` = `$WORK/benchmarking/features`
+on Delta (repo symlink `datasets/raw/features`): `alphaearth/`, `naip_clay/<task>.parquet`, `forpt/r<R>_z/`,
+`lidr_stdmetrics/r<R>/`, `satclip/*.ckpt`. Probe by name: `02_linear_probe.py --features <alphaearth_center|naip_clay|forpt|
+lidr_std_terrain|lidr_std>`, `08_satclip_probe.py --model satclip_l10`; the directory comes from `--features-dir`, else
+`$EAGLE_FEATURES`, else `datasets/raw/features` (`src/eagle_bench/feature_sets.py`). Copying that one directory (1.6 GB)
+is enough to run the probes elsewhere (`scripts/baseline_eval/README.md`, "Feature storage").
 
 ## Runbook: Clay NAIP embeddings (run on a machine with a fast link to AWS us-west-2, e.g. CyVerse)
 
@@ -125,8 +132,8 @@ is downloaded, pooled and dropped: **no tiles or chips are stored** (user requir
 6. Full run in tmux (resumable, rerun the same command after any interruption; failed files are listed and retried on the next run):
    `tmux new -d -s naip_clay 'cd <repo> && PYTHONPATH=src python scripts/baseline_eval/09_fetch_naip_clay.py --out $BENCH/naip_clay --workers 16 2>&1 | tee -a $BENCH/naip_clay/fetch.log'`
    Progress: the log line `n/N files ... files/s` after every 400 files. First run builds `naip_index.parquet` (3 min, lists the bucket anonymously over HTTPS; no credentials needed). Increase `--workers` (32-64) if throughput scales.
-7. When it finishes it writes `$BENCH/naip_clay/pooled/<task>.parquet` for each task and prints points with an embedding, median coverage and year gap per task. Points in no NAIP-embedded cell (about 0.5%, e.g. outside CONUS) have NaN and count as `n_no_embedding` in the probe.
-8. Probe (4 CPUs): `PYTHONPATH=src python scripts/baseline_eval/02_linear_probe.py --naip-clay $BENCH/naip_clay --model naip_clay --n-jobs 4` (all tasks; writes `results/naip_clay/`).
+7. When it finishes it writes `<features>/naip_clay/<task>.parquet` (`--pooled-out`; `<out>/pooled` with `--max-points`) for each task and prints points with an embedding, median coverage and year gap per task. Points in no NAIP-embedded cell (about 0.5%, e.g. outside CONUS) have NaN and count as `n_no_embedding` in the probe.
+8. Probe (4 CPUs): `PYTHONPATH=src python scripts/baseline_eval/02_linear_probe.py --features naip_clay --n-jobs 4` (all tasks; writes `results/naip_clay/`).
 9. Record: results table + the per-task radii and timings in the working doc, a `PROMPT_ACTION_LOG.md` entry, update the status table, commit (pooled tables are large data: do not commit them).
 Changing a radius or adding points later only reads the files whose (point, radius) pairs are not in `partial/` yet; changing a radius of an already pooled task re-reads that task's files, because only sums for the old radius were kept.
 

@@ -1,6 +1,10 @@
 """SatCLIP location embeddings (lat, lon -> 256-d) linear-probed on every benchmark task.
 
-    python scripts/baseline_eval/08_satclip_probe.py --ckpt <dir>/satclip-vit16-l10.ckpt --model satclip_l10
+    python scripts/baseline_eval/08_satclip_probe.py --model satclip_l10     # or satclip_l40
+    python scripts/baseline_eval/08_satclip_probe.py --model satclip_l10 --features-dir ~/eagle_features
+    python scripts/baseline_eval/08_satclip_probe.py --ckpt <path>.ckpt --model <name>
+
+The checkpoint of satclip_l10 / satclip_l40 is read from <features dir>/satclip/ (eagle_bench.feature_sets).
 
 Same probes, splits and result layout as 02_linear_probe.py / 06_location_baseline.py; no imagery or lidar needed.
 Uses the official SatCLIP package (github.com/microsoft/satclip, cloned at ~/external/satclip and pip-installed
@@ -21,7 +25,7 @@ from satclip import get_satclip
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts/baseline_eval"))
-from eagle_bench import probes  # noqa: E402
+from eagle_bench import feature_sets, probes  # noqa: E402
 from eagle_bench.tasks import TASKS, load_task  # noqa: E402
 
 HEADLINE = import_module("02_linear_probe").HEADLINE
@@ -30,12 +34,17 @@ HEADLINE = import_module("02_linear_probe").HEADLINE
 def main():
     """Embed every task's locations with the SatCLIP location tower and probe them like 02_linear_probe.py."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--ckpt", default=None, help="default: <features dir>/satclip/ for satclip_l10 / satclip_l40")
     ap.add_argument("--model", required=True)
+    ap.add_argument("--features-dir", default=None, help="default $EAGLE_FEATURES, else datasets/raw/features")
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
     ap.add_argument("--min-counts", nargs="*", type=int, default=[20, 1])
     ap.add_argument("--n-jobs", type=int, default=-1)
     a = ap.parse_args()
+    if a.ckpt is None:
+        if a.model not in feature_sets.SATCLIP_CKPT:
+            ap.error(f"--ckpt is required for a model other than {', '.join(feature_sets.SATCLIP_CKPT)}")
+        a.ckpt = str(feature_sets.features_dir(a.features_dir) / feature_sets.SATCLIP_CKPT[a.model])
     out = ROOT / "scripts/baseline_eval/results" / a.model
     out.mkdir(parents=True, exist_ok=True)
     enc = get_satclip(a.ckpt, "cpu")  # location encoder: (n, 2) tensor of (lon, lat) degrees -> (n, 256)
