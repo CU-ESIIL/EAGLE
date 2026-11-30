@@ -1,6 +1,11 @@
 file,url,downloaded_utc,bytes,sha256
-USA_winter/hotspots.parquet,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/hotspots.parquet,2026-11-10T08:26:32Z,17658662,8ad87ef37cb494d9581f96452569fcf96a15362064d1467cefb69144f62f64d4
-USA_winter/species_list.txt,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/species_list.txt,2026-11-10T08:26:32Z,12757,35f2aef9a697a619aa04fd893aa2de9c61061c9ef9c632e4b0a350447611cb07
-USA_winter/train_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/train_split.csv,2026-11-10T08:26:32Z,15225436,a8aebd648ada81cfe4a995904610e973e86c17f0cd7de7f6a4cc48be95f189d4
-USA_winter/valid_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/valid_split.csv,2026-11-10T08:26:32Z,3305534,80dda75b844828f1f370ab9baf7566015cd584d57b379156f26ce9794167ee45
-USA_winter/test_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/test_split.csv,2026-11-10T08:26:32Z,2690424,13f3edaafcabdde7db63b53b31b07018bf37823776bc4ef93e94cd3882963f8d
+USA_winter/hotspots.parquet,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/hotspots.parquet,2026-11-30T16:02:16Z,17658662,8ad87ef37cb494d9581f96452569fcf96a15362064d1467cefb69144f62f64d4
+USA_winter/species_list.txt,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/species_list.txt,2026-11-30T16:02:16Z,12757,35f2aef9a697a619aa04fd893aa2de9c61061c9ef9c632e4b0a350447611cb07
+USA_winter/train_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/train_split.csv,2026-11-30T16:02:16Z,15225436,a8aebd648ada81cfe4a995904610e973e86c17f0cd7de7f6a4cc48be95f189d4
+USA_winter/valid_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/valid_split.csv,2026-11-30T16:02:16Z,3305534,80dda75b844828f1f370ab9baf7566015cd584d57b379156f26ce9794167ee45
+USA_winter/test_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_winter/test_split.csv,2026-11-30T16:02:16Z,2690424,13f3edaafcabdde7db63b53b31b07018bf37823776bc4ef93e94cd3882963f8d
+USA_summer/hotspots.parquet,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_summer/hotspots.parquet,2026-11-30T16:02:17Z,35466430,4a2e8c7cea82a9b6fd6121d1f00eff720f9b13e3bdf9ad2deb115867f2ded300
+USA_summer/species_list.txt,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_summer/species_list.txt,2026-11-30T16:02:17Z,12757,35f2aef9a697a619aa04fd893aa2de9c61061c9ef9c632e4b0a350447611cb07
+USA_summer/train_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_summer/train_split.csv,2026-11-30T16:02:17Z,32569010,cae5c0bf6d8d5608db6bf8f8526d98a2a630e6b776bea9f6c9708220e756ab0e
+USA_summer/valid_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_summer/valid_split.csv,2026-11-30T16:02:17Z,7271417,ce1422909bb11a39e4f102054593dd76906ea33bd65a1f9323800edfeb0c05d5
+USA_summer/test_split.csv,https://huggingface.co/datasets/sammlapp/SatBird-labels/resolve/main/USA_summer/test_split.csv,2026-11-30T16:02:17Z,7235978,f9917656d3bfe835e22770b035cd89ef8be8274c1e9dd49deb8db027c7cbe115
