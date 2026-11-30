@@ -33,6 +33,9 @@ open questions, results and the dated log. Newest first in each log.
    afe3162; other tasks' numbers unchanged). Light table complete.
 3. ~~Compact the lidR feature shards~~ **done 2026-11-30**: one `part_00000.parquet` per radius (log below); loading
    r100 now takes < 1 s. Delete `$WORK/benchmarking/trash/lidr_stdmetrics_r*_shards_20261130` once a probe has run.
+3b. **Data audit follow-ups (2026-11-30, log below)**: ingest SatBird USA summer (raw is on /work, nothing built
+   from it); turn the BBS and butterflies notebooks into numbered scripts with README / catalog / provenance; decide
+   BBS route-year vs route-level rows (`route_presence.py` exists but is unused).
 4. AlphaEarth diagnostics (plan at the end): deferred (user, 2026-11-29: not now).
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
    AEF + lidar metrics concatenated (does lidar add anything beyond the satellite embedding?).
@@ -278,6 +281,31 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- **Data audit** (user request). `scripts/validate_datasets.py`: all 10 registry tables load, warnings only
+  (unverified CRS: lfrdb, snapshot_usa, satbird_winter, bbs, butterflies; test share far from 0.5: vegbench 0.32,
+  satbird_winter 0.13, ofo_trees 0.21, all from published / unit splits; bbs has no `year_diff_AWS`).
+  - *SatBird USA summer*: downloaded 2026-11-29 18:08-19:44 UTC by `$WORK/datasets_raw/satbird/fetch_summer.sh`
+    (Google Drive tarball streamed, images / environmental skipped; sha256 of the stream saved). tar exited 2 on
+    "trailing garbage", but the extract looks complete: 122,593 hotspots = 122,593 target JSONs = 85,553 train +
+    18,529 valid + 18,511 test. **Not ingested**: no `hotspots.parquet` (the format `01_download.py` expects from HF,
+    which has no summer), no download_log / SOURCE.md, the fetch script is not in the repo, no eval table, registry
+    entry, cookies or features. Also, the SatBird winter raw files are not on Delta: `datasets/raw/satbird` points to
+    a dir that holds only `USA_summer`.
+  - *BBS* (`bbs_to_parquet.ipynb`, `match_bbs_als_and_split.ipynb`): raw CSVs came from the user's OneDrive (no
+    source, version or date recorded; `Routes.csv`, `SpeciesList.csv` not in the repo). The notebooks don't run as
+    they are (relative paths assume another folder; cell 10 uses an undefined `test_routes`), and they write
+    `BBS_train_test.parquet`; the registered `_als_available` table came from `scripts/litePT/check_lidar_sources.py`.
+    Labels are stop-1 counts only. Matching uses the product nearest 2026, then keeps surveys within 3 years of it,
+    instead of `match_3dep` per survey year. The task uses 12,934 route-years from 2,788 routes, so each cookie
+    appears about 4.6 times; `BBS_route_presence.parquet` (route level) exists but is not used. 24 label columns
+    are hybrids, subspecies forms or slash taxa. Split = `unit_split` by route (not spatial blocks).
+  - *Butterflies* (`subset_and_split_butterfly.ipynb`): raw `butterfly-data-paper-slim` is not on Delta. The paths
+    are mixed (`../` and `../../`) and the notebook writes CSVs; the registered parquet also comes from
+    `check_lidar_sources.py`. `EAGLE_site_index` comes from `arange` over a polars `unique()` with no fixed order, so
+    rebuilding could renumber sites. 265 sites have 282 `als_site_id`s (surveys in different years matched different
+    products); the task keeps the first id per site and pools labels across them. Split = `spatial_split` on sites.
+  - Minor: `datasets/VegBench_eval/` has no README (it is in `data_cleaning/vegbench/README.md`); `datasets/OFO_trees/`
+    is the old 1-file dir.
 - **lidR feature shards compacted** (next step 3): `13_compact_shards.py` merged each
   `features/lidr_stdmetrics/r<R>` into one file (r15 90 files -> 875 rows, r22.9 4,458 -> 8,888, r30 612 -> 6,061,
   r50 2,426 -> 24,171, r100 25,240 -> 51,533; site ids unique, read-back identical; row counts match the status table).
