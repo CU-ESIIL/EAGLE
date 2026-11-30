@@ -20,7 +20,8 @@ then with a separate --out (an argument-less run did this by accident, 2026-11-2
 
 For each batch of cookies: crop to the disc, drop noise points (classes 7, 18), clamp heights below ground to 0, write the points to a local temporary parquet, run
 scripts/baseline_eval/lidr_metrics.R in the lidR pixi env (envs/lidr), and save
-<out>/r<radius>/part_*.parquet (one row per als_site_id; see the R script for the columns).
+<out>/r<radius>/part_*.parquet (one row per als_site_id, ~--part-rows rows per part; see the R script for the columns).
+Dirs written before 2026-11-30 (one file per batch, 25k files in r100) were merged with 13_compact_shards.py.
 Memory: 100 m cookies have up to ~1M points; 92 workers x batch 10 was OOM-killed in 180 GB, 64 x 2 worked.
 Probe with and without the terrain columns ({radius} = each task's lidar radius). Intensity metrics (i*), n and area are
 stored but excluded from the probe (uncalibrated across collections / pulse density; decision 2026-11-29):
@@ -82,6 +83,8 @@ def main():
     ap.add_argument("--batch", type=int, default=100)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--workers", type=int, default=1, help="batches processed in parallel")
+    ap.add_argument("--part-rows", type=int, default=5000, help="rows per output part (batch results are buffered and "
+                    "written together: many small files made loading from /work slow, 2026-11-30)")
     a = ap.parse_args()
 
     sites = pd.read_parquet(Path(a.cache) / "sites.parquet")["als_site_id"]
@@ -112,7 +115,8 @@ def main():
 
 def process(a, radius, todo, out):
     """Compute the metrics of the cookies `todo` at `radius` in batches of --batch cookies (one Rscript call per
-    batch, --workers batches at a time) and write one shard per batch to `out`."""
+    batch, --workers batches at a time) and write the rows to `out` in parts of about --part-rows rows (an interrupted
+    run loses at most the unwritten buffer; those cookies are recomputed by the next run)."""
     # next shard = highest existing index + 1 (not the file count: an interrupted run leaves gaps, and counting
     # then overwrote existing shards, 2026-11-25)
     first_shard = 1 + max((int(f.stem.split("_")[1]) for f in out.glob("part_*.parquet")), default=-1)
@@ -121,8 +125,8 @@ def process(a, radius, todo, out):
     env = dict(os.environ, OMP_NUM_THREADS="1")  # one core per Rscript; parallelism comes from --workers
 
     def run(k, ids, tmp):
-        """Batch k: write the cropped points to tmp, run lidr_metrics.R, move its output to shard k. Returns the
-        number of cookies handled (0 if Rscript failed, so they are retried by the next run)."""
+        """Batch k: write the cropped points to tmp, run lidr_metrics.R. Returns (number of cookies handled, 0 if
+        Rscript failed so they are retried by the next run; metrics DataFrame or None)."""
         frames = []
         for sid in ids:
             try:
@@ -131,7 +135,7 @@ def process(a, radius, todo, out):
                 print(f"[lidr] {sid}: {type(e).__name__}: {e}", flush=True)
         frames = [f for f in frames if len(f)]  # empty disc (edge sites): no row, no file
         if not frames:
-            return len(ids)
+            return len(ids), None
         src, dst = Path(tmp) / f"points_{k}.parquet", Path(tmp) / f"metrics_{k}.parquet"
         pd.concat(frames, ignore_index=True).to_parquet(src, index=False)
         r = subprocess.run([str(PIXI), "run", "--manifest-path", str(ROOT / "envs/lidr/pixi.toml"), "Rscript",
@@ -139,18 +143,33 @@ def process(a, radius, todo, out):
         if r.returncode != 0:  # failed batch: reported and skipped (retried by the next run), the others go on
             print(f"[lidr] batch {k} failed (Rscript exit {r.returncode}): {', '.join(ids)}", flush=True)
             src.unlink(missing_ok=True)
-            return 0
-        pd.read_parquet(dst).to_parquet(out / f"part_{first_shard + k:05d}.parquet", index=False)
+            return 0, None
+        res = pd.read_parquet(dst)
         src.unlink()
         dst.unlink()
-        return len(ids)
+        return len(ids), res
+
+    buf, part = [], first_shard
+
+    def flush():
+        """Write the buffered batch results as one part."""
+        nonlocal buf, part
+        if buf:
+            pd.concat(buf, ignore_index=True).to_parquet(out / f"part_{part:05d}.parquet", index=False)
+            buf, part = [], part + 1
 
     n = 0
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(a.workers) as ex:
         for f in as_completed([ex.submit(run, k, ids, tmp) for k, ids in enumerate(batches)]):
-            n += f.result()
+            done_k, res = f.result()
+            n += done_k
+            if res is not None:
+                buf.append(res)
+                if sum(map(len, buf)) >= a.part_rows:
+                    flush()
             rate = n / (time.time() - t0)
             print(f"[lidr] {n}/{len(todo)}, {rate:.2f} cookies/s, ETA {(len(todo) - n) / max(rate, 1e-9) / 3600:.1f} h", flush=True)
+        flush()
 
 
 if __name__ == "__main__":

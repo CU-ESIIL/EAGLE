@@ -1046,3 +1046,12 @@ openable on another device.
 - `scripts/baseline_eval/12_results_html.py` -> `results/results.html` (self-contained, offline): light and full probe
   views, task rows x model columns, expandable per-target tables. Called at the end of `07_unified_summary.py`.
   Smoke-tested with node (DOM shim): all tasks expanded in both views, sorting and "show all" run.
+
+
+## 2026-11-30: compact the lidR feature shards
+
+Prompt: resolve next step 3 of the benchmarking working doc (merge the small lidR feature shards).
+- `scripts/baseline_eval/13_compact_shards.py`: merges a dir's part_*.parquet into one file (checks unique
+  als_site_id, read-back equality), swaps it in, moves the old shards to `$WORK/benchmarking/trash`.
+- Ran it on `features/lidr_stdmetrics/r{15,22.9,30,50,100}` (33k files -> 5); r100 loads in < 1 s instead of ~15 min.
+- `05_lidr_metrics.py`: buffered output, `--part-rows` (default 5000) rows per part instead of one file per batch.

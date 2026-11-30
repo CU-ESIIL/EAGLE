@@ -31,9 +31,8 @@ open questions, results and the dated log. Newest first in each log.
 2. **Light probes done 2026-11-29** in interactive job 24782747 (Results). Batch copies 24782601-03 also ran (21:32,
    same config, same numbers). lidR light with blm_aim r22.9: **done** (24782604/05, 2026-11-30 03:26; committed
    afe3162; other tasks' numbers unchanged). Light table complete.
-3. **Compact the lidR feature shards**: `features/lidr_stdmetrics/r100` has 25,240 small parquet files (ForPT r100: 104),
-   so loading it takes ~15 min on /work (most of a lidR probe's time). Merge each radius into a few files (new dir,
-   then swap) and have `05_lidr_metrics.py` write bigger parts.
+3. ~~Compact the lidR feature shards~~ **done 2026-11-30**: one `part_00000.parquet` per radius (log below); loading
+   r100 now takes < 1 s. Delete `$WORK/benchmarking/trash/lidr_stdmetrics_r*_shards_20261130` once a probe has run.
 4. AlphaEarth diagnostics (plan at the end): deferred (user, 2026-11-29: not now).
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
    AEF + lidar metrics concatenated (does lidar add anything beyond the satellite embedding?).
@@ -279,6 +278,12 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- **lidR feature shards compacted** (next step 3): `13_compact_shards.py` merged each
+  `features/lidr_stdmetrics/r<R>` into one file (r15 90 files -> 875 rows, r22.9 4,458 -> 8,888, r30 612 -> 6,061,
+  r50 2,426 -> 24,171, r100 25,240 -> 51,533; site ids unique, read-back identical; row counts match the status table).
+  Old shards in `$WORK/benchmarking/trash/lidr_stdmetrics_r*_shards_20261130`. Loading r100 went from ~15 min to < 1 s.
+  `05_lidr_metrics.py` now buffers batch results and writes parts of ~5,000 rows (`--part-rows`); tested on 7 r15
+  cookies in a scratch dir (parts of 4 and 3 rows with `--part-rows 3`).
 - **Interactive results page** (user request): `scripts/baseline_eval/results/results.html`, built by
   `12_results_html.py` (also run by `07_unified_summary.py`). One 2.5 MB file, no external resources: light / full
   views, class-set toggle (full), model toggles, one row per task (blm_aim / ofo_trees group R² underneath); a click

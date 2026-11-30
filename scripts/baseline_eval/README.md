@@ -159,6 +159,7 @@ returned without error (check `sacct -j <jobid>` too). The header of each file h
 | Clay NAIP | `09_fetch_naip_clay.py --out $W/naip_clay --workers 16` | `$W/naip_clay/pooled/<task>.parquet` | prints per-task coverage |
 | ForPT | `sbatch -p gpuA100x4 -t 16:00:00 embed_forpt_delta.sbatch` (task radii by default) | `$W/embeddings/forpt/r<R>_z` | log `forpt-embed-<job>.out` ends with `done` |
 | lidR stdmetrics | `sbatch lidr_metrics_delta.sbatch` (task radii, 64 workers x batch 2) | `$W/features/lidr_stdmetrics/r<R>` | log `lidr-metrics-<job>.out` ends with `done`, no `batch ... failed` lines |
+| merge small shards | `13_compact_shards.py <dirs> --trash $W/trash` (no job may use the dirs meanwhile) | one `part_00000.parquet` per dir | prints rows per dir; old shards in `$W/trash` |
 | probe | `sbatch probe_delta.sbatch <args>` (all tasks of one feature set per job) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
 | combined table | `07_unified_summary.py` (also run by every probe) | `results/summary.md`, `results/results.html` | |
 
