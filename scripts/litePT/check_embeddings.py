@@ -23,6 +23,7 @@ from eagle_als.ssl import SonataLitePT
 
 
 def main():
+    """Collapse statistics of a run's random init and every checkpoint on a fixed cookie sample (CSV + plot)."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run")
     p.add_argument("--n-cookies", type=int, default=256)
@@ -32,6 +33,7 @@ def main():
     cfg = json.loads((run / "config.json").read_text())
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+    # list of preprocessed model inputs (dicts of coord / feat arrays), one per sampled cookie
     samples = sample_cookies(a.cache or cfg["cache_dirs"][0], cfg, a.n_cookies)
     print(f"[embed] {len(samples)} evaluation cookies, "
           f"{np.mean([len(s['coord']) for s in samples]):.0f} voxels each on average", flush=True)
@@ -43,6 +45,7 @@ def main():
     for step, ckpt in ckpts:
         if ckpt is not None:
             model.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=False)["model"])
+        # embedding_stats -> effective ranks, mean cosines and feature spread of the teacher's embeddings
         row = dict(step=step, **embedding_stats(model, samples, device))
         rows.append(row)
         print("[embed] " + " ".join(f"{k}={v:.4g}" for k, v in row.items()), flush=True)

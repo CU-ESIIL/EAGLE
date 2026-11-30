@@ -43,6 +43,7 @@ class CookiePoolDataset(Dataset):
         self.refresh()
 
     def refresh(self):
+        """Re-list the usable cookies (status ok, >= min_points) in the cache directories."""
         self.paths = pool_paths(self.cache_dirs, self.min_points)
         if self.max_samples:
             self.paths = self.paths[: self.max_samples]
@@ -54,7 +55,7 @@ class CookiePoolDataset(Dataset):
 
     def __getitem__(self, idx):
         try:
-            cookie, _ = load_cookie(self.paths[idx])
+            cookie, _ = load_cookie(self.paths[idx])  # (arrays dict, meta); the transforms build the views
         except Exception as e:  # corrupted file: fall back to a random other cookie
             print(f"[data] failed to read {self.paths[idx]}: {e}", flush=True)
             return self[np.random.randint(len(self))]

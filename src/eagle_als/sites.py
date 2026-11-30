@@ -7,6 +7,7 @@ import pandas as pd
 
 
 def read_table(path):
+    """Read a site table by extension: parquet, vector file (GeoDataFrame) or CSV."""
     path = Path(path)
     if path.suffix == ".parquet":
         return pd.read_parquet(path)
@@ -24,6 +25,7 @@ def site_id(tile, lat, lon):
 
 
 def add_site_ids(df, lat_col, lon_col, tile_col="product_name_AWS"):
+    """Copy of `df` with an `als_site_id` column (site_id of tile + location; None where any of them is missing)."""
     df = df.copy()
     ok = df[tile_col].notna() & df[lat_col].notna() & df[lon_col].notna()
     df["als_site_id"] = None

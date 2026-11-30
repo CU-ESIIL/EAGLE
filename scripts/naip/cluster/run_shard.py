@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 
 
 def work(args):
+    """Calibrate one (cell, lidar project) unit in a worker process: returns (unit_id, status, seconds)."""
     unit, out, kw = args
     from eagle_als.coreg import pipeline as P
 
@@ -36,6 +37,7 @@ def work(args):
 
 
 def main():
+    """Run this shard's pending units on a process pool, writing one result JSON per unit."""
     import pandas as pd
 
     ap = argparse.ArgumentParser()

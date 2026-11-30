@@ -67,6 +67,9 @@ def fetch_square(tile_name, lat, lon, half_size=250.0, timeout=None):
 
 
 def _fetch_region(tile_name, lat, lon, size, shape, timeout=None):
+    """Shared PDAL pipeline of fetch_cookie / fetch_square: read the EPT tile in a padded Web Mercator box, drop
+    noise, reproject to UTM, crop to the circle (radius `size`) or square (half side `size`), add height above
+    ground. Returns (cookie dict of arrays, meta dict)."""
     import pdal
     from pyproj import Transformer
     from shapely.geometry import Point
@@ -133,7 +136,7 @@ def _fetch_region(tile_name, lat, lon, size, shape, timeout=None):
 
 
 class EmptyCookieError(RuntimeError):
-    pass
+    """The tile returned no points for the location (recorded as status "empty" in the cache)."""
 
 
 def height_above_ground(xyz, classification, method="raster", k=8, cell=2.0, raster_cell=1.0):
@@ -197,6 +200,7 @@ def ground_raster_z(gxyz, query_xy, cell=1.0):
 
 
 def save_cookie(path, cookie, meta):
+    """Write a cookie (dict of arrays) and its meta (stored as a JSON string) to an .npz, atomically."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.stem + ".tmp.npz")
@@ -205,6 +209,7 @@ def save_cookie(path, cookie, meta):
 
 
 def load_cookie(path):
+    """Read a cookie .npz: returns (dict of arrays: xyz, hag, intensity, ...; meta dict)."""
     with np.load(path) as f:
         cookie = {k: f[k] for k in f.files if k != "meta"}
         meta = json.loads(str(f["meta"]))

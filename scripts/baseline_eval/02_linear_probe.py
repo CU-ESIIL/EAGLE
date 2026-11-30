@@ -105,6 +105,8 @@ PRIMARY = dict(multiclass="bal_acc", multilabel="mean_auroc", regression="mean_r
 
 
 def main():
+    """Probe every requested task with one feature source (AEF points, cookie-keyed features or NAIP Clay) and write
+    summary.csv / per_target.csv / summary.md (and gains.* with --with-location), then refresh the unified summary."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
     ap.add_argument("--points", default=str(aef.CACHE_DIR / "points"))
@@ -152,10 +154,11 @@ def main():
     elif a.naip_clay:
         a.pooling = ["naip"]
     else:
-        points = aef.load_points(a.points)
+        points = aef.load_points(a.points)  # one row per (lat, lon, emb_year) key, columns c00..c63 / d00..d63
         print(f"[probe] {len(points)} extracted points", flush=True)
     summaries, per_target, gains = [], [], []
     for name in a.tasks:
+        # Task: .df = locations (lat, lon, emb_year, is_test, als_site_id), .y = targets aligned to .df
         task = load_task(name, clip_years=(2010, 2021)) if a.naip_clay else load_task(name)  # NAIP years 2010-2021
         scenarios = [None] if task.kind == "regression" else a.min_counts
         for pooling, min_count in [(p, m) for p in a.pooling for m in scenarios]:
@@ -172,9 +175,10 @@ def main():
                 pooling = f"naip_r{int(tab['radius'].iloc[0])}m"
                 X = tab[[c for c in tab.columns if re.fullmatch(r"e\d{4}", c)]].reindex(aef.point_key(task.df)).to_numpy(np.float32)
             else:
-                X = aef.matrix_for(task.df, points, pooling)
+                X = aef.matrix_for(task.df, points, pooling)  # (n_rows, 64), NaN where no embedding
             if a.with_location:
-                B = location.rff(task.df["lat"].to_numpy(), task.df["lon"].to_numpy())
+                B = location.rff(task.df["lat"].to_numpy(), task.df["lon"].to_numpy())  # (n_rows, 192) location features
+                # -> summary and per-target table of the location + X probe, and the gain dict (scores, CI)
                 s, per, g = probes.evaluate_gain(task, X, B, n_jobs=a.n_jobs, min_count=min_count, n_boot=a.n_boot)
                 pooling += "+loc"
                 gains.append(dict(g, pooling=pooling))
@@ -184,6 +188,7 @@ def main():
                           f"[{g['gain_lo']:+.3f}, {g['gain_hi']:+.3f}]", flush=True)
                 pd.DataFrame(gains).to_csv(out / "gains.csv", index=False)
             else:
+                # -> summary dict (headline metrics, row counts) and per-target DataFrame
                 s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count, l2=a.l2)
             s.update(pooling=pooling, frac_year_clipped=task.meta["frac_year_clipped"], description=task.description)
             per.insert(1, "pooling", pooling)
@@ -200,8 +205,8 @@ def main():
         write_gains_markdown(pd.DataFrame(gains), out / "gains.md", a.model)
     from importlib import import_module
 
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import_module("07_unified_summary").main(light=a.light)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # module name starts with a digit: no plain import
+    import_module("07_unified_summary").main(light=a.light)  # rebuilds results/[light/]summary.md over all models
 
 
 def write_gains_markdown(df, path, model):
@@ -256,6 +261,8 @@ def per_target_ranges(per, kind):
 
 
 def write_markdown(df, path, model):
+    """summary.md: one table per task kind (headline score, per-target ranges, row counts), plus per-target R2 for
+    regression tasks with target groups. Reads per_target.csv next to `path` for the ranges."""
     lines = [f"# {model}: linear probe results", "",
              "Test rows only (the datasets' spatial hold-out). `frac clipped` = share of rows whose survey year is "
              "outside the imagery years and uses the nearest available year. `score` is the macro average over "

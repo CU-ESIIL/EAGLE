@@ -43,6 +43,7 @@ def fill_nan(a, sigma=2.0):
 
 
 def standardize(a, mask=None):
+    """(a - mean) / SD over the finite (and `mask`ed) pixels."""
     m = np.isfinite(a) if mask is None else mask & np.isfinite(a)
     mu, sd = a[m].mean(), a[m].std()
     return (a - mu) / (sd if sd > 0 else 1.0)
@@ -69,10 +70,12 @@ def quad_peak(surface, i, j, half=2, maximize=True):
 
 
 def _to_xy(di, dj, res):
+    """Search offset in pixels (rows di, cols dj) -> displacement (dx east, dy north) in m."""
     return -dj * res, di * res
 
 
 def _crop(a, R):
+    """`a` without an R-pixel border on the last two axes (the part valid for every shift up to R)."""
     return a[..., R : a.shape[-2] - R, R : a.shape[-1] - R]
 
 
@@ -103,6 +106,7 @@ def ncc_search(target, source, radius=10, res=1.0, mask=None):
 
 
 def _finish(score, radius, res, method, n_px, maximize=True):
+    """ShiftResult from a (2R+1, 2R+1) score surface: sub-pixel peak (quadratic fit) converted to metres."""
     f = score if maximize else -score
     k = np.unravel_index(np.argmax(f), f.shape)
     si, sj = quad_peak(f, k[0], k[1])
@@ -136,6 +140,7 @@ def mi_search(target, source, radius=10, res=1.0, bins=24, step=1):
 
 
 def _quantile_bin(a, bins):
+    """Integer bin 0..bins-1 of each value by the quantiles of the finite values (for mutual information)."""
     qs = np.quantile(a[np.isfinite(a)], np.linspace(0, 1, bins + 1)[1:-1])
     return np.searchsorted(qs, a).astype(np.int64)
 

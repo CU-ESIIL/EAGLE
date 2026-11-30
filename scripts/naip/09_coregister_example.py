@@ -18,6 +18,7 @@ from eagle_als.coreg import api, data as D  # noqa: E402
 
 
 def main():
+    """Fetch NAIP and lidar around the point, estimate the NAIP-to-lidar displacement, write the outputs."""
     ap = argparse.ArgumentParser()
     ap.add_argument("lon", type=float)
     ap.add_argument("lat", type=float)

@@ -172,10 +172,10 @@ def measure_displacement(naip_lum, chip_grid, roof_mask, search=6.0, step=0.25):
     ir, ic = np.nonzero(inside)
     rr_, rc_ = np.nonzero(ring)
 
-    def samp(a, rows, cols, dx, dy):
+    def samp(a, rows, cols, dx, dy):  # bilinear samples of `a` at pixels shifted by (dx, dy) m
         return ndimage.map_coordinates(a, [rows - dy / res, cols + dx / res], order=1, mode="nearest")
 
-    def score(dx, dy):
+    def score(dx, dy):  # (edge strength on the outline, inside-vs-ring contrast) at shift (dx, dy)
         e = samp(grad, er, ec, dx, dy).mean()
         c = abs(samp(img, ir, ic, dx, dy).mean() - samp(img, rr_, rc_, dx, dy).mean())
         return e, c

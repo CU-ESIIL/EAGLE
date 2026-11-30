@@ -21,6 +21,7 @@ from eagle_als.coreg import lookup as LK, pipeline as P  # noqa: E402
 
 
 def main():
+    """Flag neighbouring finished cells whose calibrations disagree and write the in-between cells as new units."""
     ap = argparse.ArgumentParser()
     ap.add_argument("units")
     ap.add_argument("out_dir")

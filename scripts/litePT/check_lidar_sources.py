@@ -35,6 +35,7 @@ PRESETS = {
 
 
 def main():
+    """Fetch (or reuse) a cookie for every site of the table; write the rows with usable lidar and the per-site status."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dataset", choices=sorted(PRESETS))
     p.add_argument("--table", help="table (csv/parquet/gpkg) with one row per labeled sample")

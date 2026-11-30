@@ -28,6 +28,7 @@ PRIORITY = ["nlcd", "ofo_trees", "butterflies", "vegbench", "nps_vmi", "lfrdb", 
 
 
 def main():
+    """Collect the lidar-matched sites of every registry table in priority order and write the cache site table."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(BENCH / "als_cache/sites.parquet"))
     a = ap.parse_args()
@@ -35,7 +36,7 @@ def main():
     names += [n for n in registry.load_registry() if n not in names]
     parts = []
     for n in names:
-        df, spec, _ = _table(n)
+        df, spec, _ = _table(n)  # the table, its registry spec (column names) and the test mask (unused)
         if "product_name_AWS" not in df or spec["als_id"] not in df:
             print(f"[sites] {n}: no 3DEP match columns, skipped")
             continue

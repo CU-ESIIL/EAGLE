@@ -54,6 +54,7 @@ class FetchHelper:
         self.start()
 
     def start(self):
+        """(Re)start the serve subprocess and its stdout reader thread; gives up after 20 restarts."""
         if self.restarts >= 20:
             raise RuntimeError(f"fetch helper for {self.out_dir} died {self.restarts} times")
         args = [sys.executable, "-m", "eagle_als.squares", "serve", "--dir", str(self.out_dir)]
@@ -72,12 +73,14 @@ class FetchHelper:
 
     @staticmethod
     def _read(proc, results):
+        """Reader thread: queue every result record the helper prints; None when its stdout closes."""
         for line in proc.stdout:
             if line.startswith(REC_PREFIX):
                 results.put(json.loads(line[len(REC_PREFIX):]))
         results.put(None)  # EOF: the helper exited
 
     def request(self, i):
+        """Ask the helper to fetch square i (it answers in request order)."""
         self.inflight.append(i)
         try:
             self.proc.stdin.write(f"{i}\n")
@@ -107,6 +110,7 @@ class FetchHelper:
         return rec
 
     def close(self):
+        """Close the helper's stdin (its signal to exit) and terminate it."""
         try:
             self.proc.stdin.close()
         except OSError:
@@ -116,6 +120,8 @@ class FetchHelper:
 
 # ---------------- dataset ----------------
 class _Square:
+    """A fetched square in a worker's pool: its shard directory, shard metadata and how many cookies were cut."""
+
     def __init__(self, rec, out_dir):
         self.rec = rec
         self.dir = Path(out_dir) / rec["name"]
@@ -148,6 +154,7 @@ class SquarePoolDataset(IterableDataset):
         self.tag_square = tag_square
 
     def __iter__(self):
+        """Per worker: start a fetch helper, keep the square pool filled, and yield transformed cookies forever."""
         wi = get_worker_info()
         w, n_workers = (wi.id, wi.num_workers) if wi else (0, 1)
         stream, n_streams = self.rank * n_workers + w, self.world * n_workers
@@ -162,7 +169,7 @@ class SquarePoolDataset(IterableDataset):
         pool, ready = [], deque()
         k = 0  # squares requested by this stream
 
-        def record(**rec):
+        def record(**rec):  # append one event to this worker's jsonl log (if logging)
             if log is not None:
                 log.write(json.dumps(dict(rec, t=time.time())) + "\n")
                 log.flush()
@@ -201,6 +208,7 @@ class SquarePoolDataset(IterableDataset):
                     sq = pool[rng.integers(len(pool))]
                     inner = sq.meta["half_size"] - self.radius
                     cx, cy = rng.uniform(-inner, inner, 2)
+                    # cut_cookie -> arrays dict (xyz relative to (cx, cy), hag, intensity, ...) of the disc
                     cookie = cut_cookie(sq.dir, cx, cy, self.radius, sq.meta)
                     sq.uses += 1  # empty cut (water, gap) counts too, so a mostly empty square retires
                     if len(cookie["xyz"]) >= self.min_points:
@@ -219,6 +227,7 @@ class SquarePoolDataset(IterableDataset):
 
 
 def _identity(x):
+    """collate_fn of the batch_size=None DataLoader: samples pass through unchanged (module-level so it pickles)."""
     return x
 
 

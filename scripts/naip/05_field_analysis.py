@@ -21,6 +21,7 @@ from eagle_als.coreg import model as M  # noqa: E402
 
 
 def window_fit(surfs, n_boot=20, seed=0):
+    """Shift + lean model fitted to one window's score surfaces, with a block bootstrap of the spread (sd_xy, sd_t)."""
     rng = np.random.default_rng(seed)
     f = M.fit_lean_model(surfs, fit_lean=True)
     keys = sorted({(s["row"], s["col"]) for s in surfs})

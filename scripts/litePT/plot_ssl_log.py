@@ -27,6 +27,7 @@ PANELS = [
 
 
 def main(run):
+    """Plot the logged metrics of one run and print their first / last 10% means."""
     run = Path(run)
     df = pd.DataFrame([json.loads(line) for line in open(run / "log.txt")])
     df = df.drop_duplicates("step", keep="last").sort_values("step")

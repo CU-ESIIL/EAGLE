@@ -15,6 +15,7 @@ import pandas as pd
 
 
 def main():
+    """Collect the unit results in OUT_DIR/done into the database tables in DB_DIR."""
     ap = argparse.ArgumentParser()
     ap.add_argument("out_dir")
     ap.add_argument("db_dir")

@@ -1025,3 +1025,16 @@ Prompt: rerun the lidR light probes with the new blm_aim r22.9 rows (1 h GPU int
 - Not needed: batch jobs 24782604/05 (lidr_std, lidr_std_terrain, all tasks incl. blm_aim r22.9) completed 03:26 and the
   user committed their results (afe3162); other tasks' numbers unchanged. Filled the blm_aim lidR cells of the light
   table (mean r2 lidR 0.114, +terrain 0.210; woody height 0.55-0.56, cover <= 0.25), updated the working doc and CLAUDE.md.
+
+## 2026-11-30: docstrings and comments across src/ and scripts/
+
+Prompt: the script and src files lack docstrings and comments; add function docstrings (e.g. tasks.py) and, in scripts, a
+comment on what a call into an external module returns; keep it readable, not bloated.
+- Added docstrings to every undocumented function/class in `src/eagle_bench`, `src/eagle_als` (incl. `coreg`) and
+  `scripts/{baseline_eval,litePT,naip,3dep}`, `scripts/validate_datasets.py`; comments on what cross-module calls return
+  in the scripts (e.g. `load_task`, `probes.evaluate`, `aef.extract`, `load_cookie`, `read_manifest`, `lidar_site_radii`).
+  Section comments in `tasks.py`. Skipped: vendored `src/litept`, docs-site template scripts, trivial dunder methods.
+- Verified: all changed files compile; ASTs identical apart from docstrings except one line split in `04_embed_forpt.py`
+  (`prep`); `load_task('ofo_trees')` + a light probe run in the eagle-bench env.
+- Fixed the stale usage block in `naip_clay.py` (named `process_file` / `merge`, which do not exist). Rule added to AGENTS.md.
+

@@ -29,6 +29,7 @@ from eagle_bench.tasks import TASKS, load_task  # noqa: E402
 
 
 def main():
+    """Locate every point not yet extracted in the AEF COGs and write its embeddings shard by shard."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
     ap.add_argument("--out", default=str(aef.CACHE_DIR / "points"))
@@ -43,13 +44,13 @@ def main():
     pts = pd.concat([load_task(n).df[["lat", "lon", "emb_year"]] for n in a.tasks]).drop_duplicates()
     pts = pts.reset_index(drop=True)
     pts["key"] = aef.point_key(pts)
-    done = aef.load_points(out)
+    done = aef.load_points(out)  # points already in a shard (empty DataFrame on the first run)
     if len(done):
         pts = pts[~pts["key"].isin(set(done["key"]))].reset_index(drop=True)
     print(f"[extract] {len(pts)} points to do ({len(done)} already extracted)", flush=True)
     if pts.empty:
         return
-    located = aef.locate(pts, aef.load_index())
+    located = aef.locate(pts, aef.load_index())  # adds url (COG), row, col, aef_year; url None = no tile
     print(f"[extract] no tile in any year: {int(located['url'].isna().sum())}; other year used: "
           f"{int((located['url'].notna() & (located['aef_year'] != located['emb_year'])).sum())}; "
           f"{located['url'].nunique()} files, {aef.n_blocks(located)} blocks", flush=True)
@@ -59,6 +60,7 @@ def main():
     urls = sorted(located["url"].dropna().unique())
     for s in range(0, len(urls), a.files_per_shard):
         batch = located[located["url"].isin(urls[s : s + a.files_per_shard])]
+        # (n, 64) centre pixel, (n, 64) disc mean, (n,) valid pixels in the disc; aligned to `batch`
         centre, disc, n_valid = aef.extract(batch, a.radius_m, a.workers)
         shard = batch[["key", "lat", "lon", "emb_year", "aef_year"]].copy()
         shard["n_valid_disc"] = n_valid

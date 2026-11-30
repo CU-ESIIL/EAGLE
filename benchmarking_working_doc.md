@@ -279,6 +279,10 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- Docstrings and comments (user request): every function in `src/eagle_bench`, `src/eagle_als` (incl. `coreg`) and
+  `scripts/` (baseline_eval, litePT, naip, 3dep) now has a docstring, and calls into other modules carry a comment on what
+  they return. No behaviour change (checked: ASTs identical apart from docstrings, except one split line in
+  `04_embed_forpt.py`). The `naip_clay.py` module docstring named two functions that do not exist; fixed. Rule added to AGENTS.md.
 - lidR light probes with blm_aim r22.9 (24782604/05) finished 03:26; results committed by the user (afe3162). No rerun
   needed. Filled the blm_aim lidR cells (mean r2 over the 8 targets: lidR 0.114, +terrain 0.210). Also in afe3162: `forpt+loc` is
   partial (13 classification/occurrence tasks, no blm_aim / ofo_trees; the 24782442 rerun was cancelled 2026-11-29).

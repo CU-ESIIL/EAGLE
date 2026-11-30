@@ -56,6 +56,7 @@ from .sites import add_site_ids, read_table
 
 
 def tag(name):
+    """`name` made safe for a TensorBoard tag (runs of other characters -> "_")."""
     return re.sub(r"[^\w.-]+", "_", str(name)).strip("_")
 
 
@@ -75,10 +76,12 @@ def load_task_table(spec):
 
 
 def split_mask(series):
+    """Bool test mask from a split column: a bool column as is, else values equal to "test" (any case)."""
     return (series.astype(bool) if series.dtype == bool else series.astype(str).str.lower() == "test").to_numpy()
 
 
 def _target_values(table, t):
+    """Label Series of target spec `t`: column `col`, or pandas expression `expr` evaluated on the table."""
     if "expr" in t:
         return table.eval(t["expr"])
     return table[t["col"]]
@@ -89,6 +92,8 @@ class TableProbe(EvalTask):
     """One labeled table, its cookies preprocessed once; run() embeds them and probes every target."""
 
     def __init__(self, spec, cfg):
+        """Load the table, keep rows with a cached cookie, select each target's usable rows / classes / columns,
+        and preprocess every needed cookie once (self.samples)."""
         super().__init__(spec, cfg)
         table = load_task_table(spec)
         id_col, split_col = spec.get("id_col", "als_site_id"), spec["split_col"]
@@ -170,17 +175,19 @@ class TableProbe(EvalTask):
         uniq, inverse = np.unique(paths[used], return_inverse=True)
         self.row_cookie = np.full(len(table), -1)
         self.row_cookie[np.where(used)[0]] = inverse
-        self.samples = prepare_samples(uniq.tolist(), cfg)
+        self.samples = prepare_samples(uniq.tolist(), cfg)  # one model-ready point dict per cookie
         print(f"[eval] {self.name}: {used.sum()} rows with a cached cookie and a usable label ({n0} in table), "
               f"{len(uniq)} cookies, {np.mean([len(s['coord']) for s in self.samples]):.0f} voxels per cookie",
               flush=True)
 
     def run(self, model, device):
-        x_all = embed(model, self.samples, device)
+        """Embed the cookies with the current model and probe every target: {"<target>_<metric>": value}."""
+        x_all = embed(model, self.samples, device)  # (n_cookies, d) pooled embeddings
         out = {}
         for t in self.targets:
             x = x_all[self.row_cookie[t["rows"]]]
             if t["kind"] == "classification":
+                # -> {"<probe>_bal_acc", "<probe>_f1", "<probe>_f1/<class>", "chance"}
                 scores = probe_scores(x, t["y"], t["is_test"], probes=self.probes, knn_k=self.knn_k,
                                       class_tags=t["class_tags"])
             elif t["kind"] == "regression":
@@ -193,6 +200,8 @@ class TableProbe(EvalTask):
 
 
 def _cosine_neighbours(train_x, test_x, k):
+    """(weights, indices), each (n_test, k): the k most cosine-similar train rows of every test row, weights =
+    similarity clipped at 0 and normalized to sum to 1."""
     a = F.normalize(torch.from_numpy(train_x).float(), dim=1)
     b = F.normalize(torch.from_numpy(test_x).float(), dim=1)
     sim, idx = (b @ a.T).topk(min(k, len(a)), dim=1)

@@ -16,6 +16,8 @@ from eagle_als import crs, registry  # noqa: E402
 
 
 def check(name):
+    """Check one registry table: file and columns present, coordinates plausible, CRS verified. Returns (list of
+    problems / warnings, info dict)."""
     spec, warn = registry.get(name), []
     path = ROOT / spec["path"]
     if not path.exists():

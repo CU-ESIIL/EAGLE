@@ -28,9 +28,11 @@ def closure_errors(shifts, pair_shifts):
 
 
 def rms(errs):
+    """Root mean square length of (n, 2) error vectors (NaN if empty)."""
     errs = np.asarray(errs)
     return float(np.sqrt((errs**2).sum(1).mean())) if len(errs) else float("nan")
 
 
 def all_pairs(keys):
+    """Every unordered pair of `keys` (sorted)."""
     return list(itertools.combinations(sorted(keys), 2))

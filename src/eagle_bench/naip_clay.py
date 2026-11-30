@@ -7,8 +7,10 @@ each chip has one 1024-d Clay v1.5 class embedding. One parquet per image: `geom
 
     index = load_index(cache)                                   # every file, with the 3.75' cell it covers
     pairs = plan(points, index)                                 # which (point, file) to read
-    partial = process_file(file_key, cell, points_of_file, radii, ...)   # sums over chips, per (point, radius)
-    pooled = merge(partials, points, ...)                       # mean embedding per (point, radius)
+    bounds, emb = read_chips(key)                               # one file's chips (downloaded, not stored)
+    [(n, sum), ...] = chip_sums(bounds, emb, cell, lat, lon, radii)   # per radius: samples matched, embedding sum
+
+The driver (scripts/baseline_eval/09_fetch_naip_clay.py) checkpoints these sums and divides sum / n per point.
 
 No chip is kept: only per-(point, file) weighted sums (resume checkpoints) and the final per-point means.
 
@@ -46,6 +48,7 @@ _NAME = re.compile(r"^m_(\d{2})(\d{3})(\d{2})_(ne|nw|se|sw)_")
 
 
 def embed_columns():
+    """Column names of the 1024 pooled embedding dimensions ("e0000".."e1023")."""
     return [f"e{i:04d}" for i in range(N_DIM)]
 
 
@@ -53,6 +56,7 @@ def embed_columns():
 
 
 def _get(url, tries=6, timeout=120):
+    """Bytes at `url`, retrying with exponential backoff (1, 2, 4, ... s); raises after `tries` failures."""
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
@@ -64,6 +68,11 @@ def _get(url, tries=6, timeout=120):
 
 
 def _list(prefix, delimiter=None):
+    """Anonymous S3 ListObjectsV2 over HTTPS, following continuation tokens.
+
+    Returns (keys, prefixes): [(key, size in bytes)] of the objects under `prefix`, and with a `delimiter` the
+    "sub-folder" prefixes one level down.
+    """
     import urllib.parse
     import xml.etree.ElementTree as ET
 
@@ -129,6 +138,7 @@ def build_index(cache_dir=CACHE_DIR, workers=16):
 
 
 def load_index(cache_dir=CACHE_DIR):
+    """The file index (file_id, key, size, year, iy, ix) from `cache_dir`, built by listing the bucket if absent."""
     path = Path(cache_dir) / "naip_index.parquet"
     return pd.read_parquet(path) if path.exists() else build_index(cache_dir)
 
@@ -142,6 +152,7 @@ class CellFiles:
             self.files.setdefault((int(iy), int(ix)), {})[int(y)] = int(fid)
 
     def pick(self, iy, ix, target):
+        """(file_id, year) of cell (iy, ix) for the NAIP year nearest to `target`, or None if the cell has no file."""
         ys = self.files.get((int(iy), int(ix)))
         if not ys:
             return None
@@ -249,4 +260,5 @@ def chip_sums(bounds, emb, cell, lat, lon, radii):
 
 
 def n_samples(radius):
+    """Number of disc samples at `radius` (the denominator of the coverage fraction)."""
     return len(disc_offsets(radius))

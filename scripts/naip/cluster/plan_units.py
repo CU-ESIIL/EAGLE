@@ -18,6 +18,7 @@ from eagle_als.coreg import pipeline as P  # noqa: E402
 
 
 def main():
+    """Select the cells (around points, in a bbox, or a stride over CONUS) x 3DEP projects and write the unit table."""
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--points-file", help="vector file/parquet with point (or any) geometries; cell centroids of these are planned")

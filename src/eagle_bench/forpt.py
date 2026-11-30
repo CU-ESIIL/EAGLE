@@ -39,6 +39,7 @@ def load_backbone(weights=WEIGHTS, device="cuda"):
     model = LitePT(in_channels=3, enc_mode=True, norm="ln", embedding="linear", mask_token=True)
     sd = torch.load(weights, map_location="cpu", weights_only=True)["state_dict"]
     prefix = "module.teacher.backbone."
+    # keep only the teacher backbone's tensors, without their prefix; strict=True fails on any key mismatch
     missing, unexpected = model.load_state_dict({k[len(prefix):]: v for k, v in sd.items() if k.startswith(prefix)},
                                                 strict=True)
     model.shuffle_orders = False  # fixed serialization orders: repeat embeddings agree to cosine 0.9999 (bf16)
@@ -77,7 +78,7 @@ def embed_coords(model, coords, device="cuda", amp=True):
     offset = torch.tensor(np.cumsum([len(c) for c in coords]), device=device)
     point = Point(feat=coord.clone(), coord=coord, offset=offset, grid_size=GRID)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp and str(device).startswith("cuda")):
-        point = model(point)
+        point = model(point)  # Point of the deepest stage; each stage keeps a link to its parent (finer) stage
         while "pooling_parent" in point.keys():  # up-cast every stage to the input points, concatenating
             parent, inverse = point.pop("pooling_parent"), point.pop("pooling_inverse")
             parent.feat = torch.cat([parent.feat, point.feat[inverse]], dim=-1)
@@ -88,4 +89,5 @@ def embed_coords(model, coords, device="cuda", amp=True):
 
 
 def embed_cookie(model, cookie, device="cuda", **kw):
+    """(1008,) embedding of one cookie (dict from eagle_als.fetch.load_cookie); `kw` goes to `preprocess`."""
     return embed_coords(model, [preprocess(cookie, **kw)], device)[0]

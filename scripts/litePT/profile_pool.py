@@ -32,6 +32,7 @@ class CpuMeter:
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
+        """Sampling thread: record the latest CPU time of every process in the tree."""
         me = psutil.Process()
         while not self.stop:
             for p in [me] + me.children(recursive=True):
@@ -43,6 +44,7 @@ class CpuMeter:
             time.sleep(self.every)
 
     def total(self):
+        """CPU seconds so far, summed over every process seen."""
         return sum(self.seen.values())
 
 
@@ -60,6 +62,7 @@ def kill_tree():
 
 
 def main():
+    """Run the streamed square-pool loader for a while and report throughput, CPU use and fetch status counts."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default="scripts/litePT/configs/ssl_litept_s.py")
     p.add_argument("--opts", nargs="*", default=[])

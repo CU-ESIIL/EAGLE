@@ -28,6 +28,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def main():
+    """For each eval task with a table: reuse cookies from other caches, fetch the rest, report coverage, then pack
+    the caches as tar archives for node-local copies."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default=str(HERE / "configs" / "ssl_litept_s.py"))
     p.add_argument("--tasks", nargs="*", help="task names (default: all with a table)")
@@ -47,7 +49,7 @@ def main():
     for spec in specs:
         name, cache = spec["name"], scratch / Path(spec["cache_dir"]).name
         id_col, tile_col = spec.get("id_col", "als_site_id"), spec.get("tile_col", "product_name_AWS")
-        table = load_task_table(spec)
+        table = load_task_table(spec)  # the task's table with an id column (built from tile + lat/lon if missing)
         sites = table[table[id_col].notna()].drop_duplicates(id_col)
         print(f"[{name}] {len(table)} rows, {len(sites)} sites with a 3DEP product -> {cache}", flush=True)
 
@@ -64,6 +66,7 @@ def main():
         if linked:
             print(f"[{name}] hard-linked {linked} existing cookies", flush=True)
 
+        # fetches the missing cookies and writes their status to <cache>/manifest
         build_cache(sites, cache, id_col=id_col, lat_col=spec["lat_col"], lon_col=spec["lon_col"],
                     tile_col=tile_col, workers=a.workers, retry_errors=a.retry_errors)
         man = read_manifest(cache)

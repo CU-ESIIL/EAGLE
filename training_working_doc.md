@@ -288,6 +288,8 @@ without links are cited from memory and not checked.
 
 ## Log
 
+- 2026-11-30: docstrings / return-value comments added across `src/eagle_als` (ssl, stream_pool, squares, train_utils,
+  transforms, probe, probe_table, coreg, ...) and `scripts/litePT`; documentation only, no behaviour change (benchmarking doc).
 - 2026-11-29: OFO eval table rebuilt (benchmarking doc): `datasets/OFO_trees_eval/ofo_trees_eval.parquet`, 109 plots. New
   optional registry field `exclude_path`: `registry.eval_sites()` returns it instead of the eval table, and OFO's lists
   all 287 plots, so `EVAL_SITES` now excludes 287 OFO plots (was the 197 of the old table). OFO is not an in-training

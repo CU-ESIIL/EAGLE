@@ -30,6 +30,7 @@ def _u01(key):
 
 
 def block_ids(lat, lon, block_deg=BLOCK_DEG):
+    """Series of block ids "<lat index>_<lon index>" of the block_deg x block_deg cell of each point."""
     i = np.floor(np.asarray(lat, dtype=float) / block_deg).astype(int)
     j = np.floor(np.asarray(lon, dtype=float) / block_deg).astype(int)
     return pd.Series([f"{a}_{b}" for a, b in zip(i, j)])

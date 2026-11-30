@@ -208,6 +208,8 @@ class ALSMultiViewGenerator:
         self.keep_keys = keep_keys
 
     def get_view(self, point, center, scale):
+        """Crop of the points within a random radius (max_radius * sqrt(U(scale)), i.e. area fraction U(scale)) of
+        `center` in xy; at most max_size points (the nearest ones). Keeps the indices into `point`."""
         r = self.max_radius * np.sqrt(np.random.uniform(*scale))
         d2 = np.sum(np.square(point["origin_coord"][:, :2] - center[:2]), axis=-1)
         index = np.where(d2 <= r * r)[0]
@@ -219,6 +221,8 @@ class ALSMultiViewGenerator:
         return view
 
     def __call__(self, data_dict):
+        """global_view_num global and local_view_num local views of one cookie, concatenated per prefix into
+        global_<key> / local_<key> arrays plus global_offset / local_offset (cumulative points per view)."""
         point = self.global_shared_transform(copy.deepcopy(data_dict))
         oc = point["origin_coord"]
         # major view centered somewhere within the inner part of the cookie

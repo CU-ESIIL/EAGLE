@@ -70,7 +70,7 @@ def prepare_samples(paths, cfg):
         for i, path in enumerate(paths):
             random.seed(i)
             np.random.seed(i)
-            samples.append(tf(load_cookie(path)[0]))
+            samples.append(tf(load_cookie(path)[0]))  # load_cookie -> (arrays, meta); the transform takes the arrays
     finally:
         random.setstate(py_state)
         np.random.set_state(np_state)
@@ -85,6 +85,7 @@ class ClassificationProbe(EvalTask):
     """One labeled cookie set, preprocessed into fixed model inputs; run() embeds it and fits the probes."""
 
     def __init__(self, spec, cfg):
+        """Keep rows with a cached cookie and a class with >= min_per_class rows; preprocess their cookies once."""
         super().__init__(spec, cfg)
         table = read_table(REPO_ROOT / spec["table"])  # an absolute path stays as it is
         id_col, label_col, split_col = spec.get("id_col", "als_site_id"), spec["label_col"], spec.get("split_col")
@@ -123,7 +124,8 @@ class ClassificationProbe(EvalTask):
               + (f"; dropped classes {dropped}" if dropped else ""), flush=True)
 
     def run(self, model, device):
-        x = embed(model, self.samples, device)
+        """Embed the cookies with the current model and score the probes ({metric: value}, see probe_scores)."""
+        x = embed(model, self.samples, device)  # (n_cookies, d)
         return probe_scores(x, self.labels, self.is_test, probes=self.probes, knn_k=self.knn_k,
                             class_tags=self.class_tags)
 
@@ -136,6 +138,7 @@ def embed(model, samples, device, batch_size=8):
         b = move_to(collate_points(samples[i : i + batch_size]), device)
         point = Point(feat=b["feat"], coord=b["coord"], offset=b["offset"], grid_size=model.grid_size)
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            # backbone -> Point of the deepest stage; up_cast concatenates every stage's features at the input points
             point = model.up_cast(model.teacher.backbone(point))
         feat, batch = point.feat.float(), point.batch
         sums = torch.zeros(len(b["offset"]), feat.shape[1], device=device).index_add_(0, batch, feat)

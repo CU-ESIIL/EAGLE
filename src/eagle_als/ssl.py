@@ -38,14 +38,17 @@ from litept.model import LitePT, Point, offset2batch
 
 
 def batch2offset(batch):
+    """Per-point sample index -> cumulative point counts per sample (LitePT `offset`)."""
     return torch.cumsum(torch.bincount(batch), dim=0).long()
 
 
 def offset2bincount(offset):
+    """Cumulative counts (`offset`) -> number of points per sample."""
     return torch.diff(offset, prepend=offset.new_zeros(1))
 
 
 def world_size():
+    """Number of distributed processes (1 when not distributed)."""
     return dist.get_world_size() if dist.is_available() and dist.is_initialized() else 1
 
 
@@ -84,15 +87,18 @@ class OnlineCluster(nn.Module):
                 nn.init.constant_(m.bias, 0)
 
     def embed(self, feat):
+        """Unit-length head embedding (N, embed_channels) of backbone features (the Sinkhorn queue stores these)."""
         feat = self.mlp(feat)
         eps = 1e-6 if feat.dtype == torch.float16 else 1e-12
         return F.normalize(feat, dim=-1, p=2, eps=eps)
 
     def forward(self, feat):
+        """Prototype scores (N, num_prototypes): cosine similarity of the embedding to each prototype."""
         return self.prototype(self.embed(feat))
 
 
 def build_backbone(cfg, **overrides):
+    """LitePT from a config dict (its "type" key ignored), with keyword overrides (e.g. no drop path for the teacher)."""
     cfg = dict(cfg)
     cfg.pop("type", None)
     cfg.update(overrides)
@@ -100,6 +106,12 @@ def build_backbone(cfg, **overrides):
 
 
 class SonataLitePT(nn.Module):
+    """Student and EMA teacher (LitePT backbone + mask / unmask OnlineCluster heads) with the Sonata losses.
+
+    forward(batch) returns a dict with the weighted total `loss` and per-loss values / diagnostics for logging;
+    the trainer calls set_step() before and update_teacher() after each optimizer step.
+    """
+
     def __init__(
         self,
         backbone,
@@ -167,6 +179,7 @@ class SonataLitePT(nn.Module):
 
     # ---------------- schedules (Sonata before_step) ----------------
     def set_step(self, step, total):
+        """Set mask size, mask ratio, teacher temperature and EMA momentum for training step `step` of `total`."""
         s0, s1, sw = self.mask_size_cfg
         r0, r1, rw = self.mask_ratio_cfg
         t0, t1, tw = self.teacher_temp_cfg
@@ -186,6 +199,7 @@ class SonataLitePT(nn.Module):
         return m
 
     def backbone_state_dict(self, which="teacher"):
+        """State dict of the teacher (default; the one evaluated and released) or student backbone."""
         return (self.teacher if which == "teacher" else self.student)["backbone"].state_dict()
 
     # ---------------- Sonata components ----------------
@@ -326,6 +340,7 @@ class SonataLitePT(nn.Module):
         return Point(data)
 
     def up_cast(self, point):
+        """Undo `up_cast_level` pooling stages, concatenating each coarser stage's features onto the finer points."""
         for _ in range(self.up_cast_level):
             parent = point.pop("pooling_parent")
             inverse = point.pop("pooling_inverse")
@@ -334,6 +349,8 @@ class SonataLitePT(nn.Module):
         return point
 
     def distill_loss(self, target_sim, pred_sim, batch):
+        """Cross-entropy of the student's tempered softmax against the teacher targets: mean per sample, then
+        mean over samples (so dense cookies do not dominate)."""
         loss = -torch.sum(target_sim * F.log_softmax(pred_sim / self.student_temp, dim=-1), dim=-1)
         return torch_scatter.segment_coo(loss, index=batch, reduce="mean").mean()
 
@@ -359,6 +376,7 @@ class SonataLitePT(nn.Module):
 
     # ---------------- forward ----------------
     def forward(self, data_dict):
+        """One training step's losses for a collated batch of global_* (2 per cookie) and local_* views."""
         grid_size = self.grid_size
         with torch.no_grad():
             global_point = Point(

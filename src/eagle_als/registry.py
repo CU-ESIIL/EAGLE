@@ -22,10 +22,12 @@ DEFAULT_RADIUS = 50.0  # metres, for tables without a `radius` (documented in re
 
 
 def load_registry():
+    """The whole registry: {table name: spec dict}, in file order."""
     return yaml.safe_load(REGISTRY_PATH.read_text())
 
 
 def get(name):
+    """Spec dict of table `name` (path, lat, lon, year, split, radius, ...); `als_id` defaults to "als_site_id"."""
     reg = load_registry()
     if name not in reg:
         raise KeyError(f"{name!r} is not in datasets/registry.yaml (known: {', '.join(reg)})")
@@ -33,6 +35,7 @@ def get(name):
 
 
 def read(name, columns=None):
+    """Table `name` as a plain DataFrame (parquet, CSV or vector file; a geometry column is dropped)."""
     path = REPO_ROOT / get(name)["path"]
     if path.suffix == ".parquet":
         return pd.read_parquet(path, columns=columns)
@@ -41,6 +44,7 @@ def read(name, columns=None):
 
 
 def is_test(df, spec):
+    """Bool Series: the test rows of `df` by the spec's `split` rule (col + test value: a bool, a value or a list)."""
     col, test = spec["split"]["col"], spec["split"]["test"]
     if isinstance(test, bool):
         return df[col].astype(bool)
@@ -77,9 +81,11 @@ def table_of_task(task):
 
 
 def table_radius(table, default=DEFAULT_RADIUS):
+    """Analysis disc radius (m) of a registry table; `default` if it has none."""
     r = load_registry()[table].get("radius")
     return float(default if r is None else r)
 
 
 def task_radius(task, default=DEFAULT_RADIUS):
+    """Analysis disc radius (m) of a benchmark task (the radius of its table, see table_of_task)."""
     return table_radius(table_of_task(task), default)

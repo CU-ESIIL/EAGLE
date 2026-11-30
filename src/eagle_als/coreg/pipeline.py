@@ -22,6 +22,7 @@ CODE_VERSION = None
 
 
 def code_version():
+    """Short git hash of the checked-out code (recorded with each calibration), cached; "unknown" outside git."""
     global CODE_VERSION
     if CODE_VERSION is None:
         try:
@@ -35,10 +36,12 @@ def code_version():
 
 
 def utm_epsg_nad83(lon):
+    """EPSG code of the NAD83 UTM zone (269xx) containing longitude `lon`."""
     return 26900 + int((lon + 180) // 6) + 1
 
 
 def cell_id(epsg, e0, n0, cell_m):
+    """Id of a calibration cell, "<epsg>_<size km>km_<easting km>_<northing km>" of its lower-left corner."""
     return f"{epsg}_{int(cell_m // 1000)}km_{int(e0 // 1000)}_{int(n0 // 1000)}"
 
 
@@ -53,6 +56,7 @@ def cell_of_point(lon, lat, cell_m=5000):
 
 
 def cell_grid(epsg, e0, n0, cell_m=5000, buffer_m=500, res=1.0):
+    """Raster grid of a cell plus `buffer_m` on every side (so shifts near the edge stay inside the data)."""
     n = int(round((cell_m + 2 * buffer_m) / res))
     return D.Grid(f"EPSG:{epsg}", float(e0 - buffer_m), float(n0 + cell_m + buffer_m), res, n, n)
 
@@ -151,6 +155,7 @@ def plan_units(aoi=None, points=None, min_year=2010, cell_m=5000, stride=1, proj
 
 
 def _atomic_write(path, obj):
+    """Write `obj` as JSON via a temporary file and rename, so readers never see a partial file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")

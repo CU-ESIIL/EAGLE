@@ -22,6 +22,8 @@ SITES = {  # name: (lon, lat, size_m, description)
 
 
 def fetch(name, cache, size=None, suffix=""):
+    """Download NAIP (every survey from 2013) and rasterize lidar on a 1 m grid around test site `name`; save all
+    arrays and metadata to <cache>/<name><suffix>.npz (skipped if it exists)."""
     lon, lat, size0, desc = SITES[name]
     size = size or size0
     out = Path(cache) / f"{name}{suffix}.npz"

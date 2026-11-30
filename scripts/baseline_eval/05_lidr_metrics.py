@@ -53,6 +53,11 @@ NOISE_CLASSES = (7, 18)  # ASPRS low / high noise
 
 
 def cookie_points(sid, cache, radius):
+    """Points of cookie `sid` within `radius` m of the site, noise removed, as the columns lidr_metrics.R reads.
+
+    Z = height above ground (clamped at 0), Zabs = elevation; X, Y are offsets from the site centre (m).
+    """
+    # load_cookie -> (arrays: xyz relative to the site, hag, intensity, return numbers, classification; metadata)
     c, meta = load_cookie(cookie_path(cache, sid))
     xyz = c["xyz"]
     # noise classes 7 / 18 are still in the cache (the PDAL range filter in eagle_als.fetch ORs its ranges)
@@ -67,6 +72,7 @@ def cookie_points(sid, cache, radius):
 
 
 def main():
+    """Work out the (site, radius) pairs still to compute and run the metrics for each radius."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(BENCH / "als_cache"))
     ap.add_argument("--out", default=str(BENCH / "features/lidr_stdmetrics"))
@@ -80,12 +86,13 @@ def main():
 
     sites = pd.read_parquet(Path(a.cache) / "sites.parquet")["als_site_id"]
     if a.radius_m == "task":
-        pairs = lidar_site_radii()
+        pairs = lidar_site_radii()  # DataFrame (als_site_id, radius_m): every cookie/radius pair the tasks need
         if a.radii:
             pairs = pairs[pairs.radius_m.isin([float(r) for r in a.radii.split(",")])]
     else:
         pairs = pd.DataFrame({"als_site_id": sites, "radius_m": float(a.radius_m)})
     # cached = status "ok" in the cache manifest (stat-ing 86k files on the iRODS mount takes many minutes)
+    # read_manifest -> one row per fetched site (site_id, status ok / empty / error, ...)
     cached = set(read_manifest(a.cache).query("status == 'ok'")["site_id"].astype(str))
     for radius, grp in pairs.groupby("radius_m"):
         out = Path(a.out) / f"r{radius:g}"
@@ -104,6 +111,8 @@ def main():
 
 
 def process(a, radius, todo, out):
+    """Compute the metrics of the cookies `todo` at `radius` in batches of --batch cookies (one Rscript call per
+    batch, --workers batches at a time) and write one shard per batch to `out`."""
     # next shard = highest existing index + 1 (not the file count: an interrupted run leaves gaps, and counting
     # then overwrote existing shards, 2026-11-25)
     first_shard = 1 + max((int(f.stem.split("_")[1]) for f in out.glob("part_*.parquet")), default=-1)
@@ -112,6 +121,8 @@ def process(a, radius, todo, out):
     env = dict(os.environ, OMP_NUM_THREADS="1")  # one core per Rscript; parallelism comes from --workers
 
     def run(k, ids, tmp):
+        """Batch k: write the cropped points to tmp, run lidr_metrics.R, move its output to shard k. Returns the
+        number of cookies handled (0 if Rscript failed, so they are retried by the next run)."""
         frames = []
         for sid in ids:
             try:

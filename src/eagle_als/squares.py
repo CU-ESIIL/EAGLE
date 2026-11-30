@@ -74,6 +74,7 @@ class SquareSampler:
         self.tree = cKDTree(np.concatenate(xy)) if xy else None
 
     def excluded(self, lon, lat):
+        """True if (lon, lat) is within exclude_dist m of an evaluation site (distance in CONUS Albers)."""
         if self.tree is None:
             return False
         return self.tree.query(self._to_albers.transform(lon, lat), distance_upper_bound=self.exclude_dist)[0] < np.inf
@@ -129,6 +130,7 @@ def write_shard(buffer, name, pts, meta):
 
 
 def read_shard_meta(shard_dir):
+    """meta.json of a shard (tile, lat, lon, epsg, half_size, block, block_offsets, ...)."""
     return json.loads((Path(shard_dir) / "meta.json").read_text())
 
 
@@ -165,6 +167,7 @@ def fetch_square_shard(buffer, name, tile, lat, lon, half_size=250.0, block=50.0
     t0 = time.time()
     rec = dict(name=name, tile=tile, lat=lat, lon=lon, status="ok", n_points=0, n_raw=0, error="")
     try:
+        # -> (arrays dict: xyz relative to the square centre, hag, ...; meta dict), as fetch_cookie
         cookie, meta = fetch_square(tile, lat, lon, half_size=half_size, timeout=timeout)
         t_fetch = time.time()
         n = len(cookie["xyz"])
@@ -212,6 +215,7 @@ def serve(out_dir, seed=0, half_size=250.0, block=50.0, max_density=12.0, timeou
 
 
 def main():
+    """Command line: `serve` runs the fetch helper loop (started by stream_pool.FetchHelper)."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="fetch helper: square indices on stdin -> shards in --dir")

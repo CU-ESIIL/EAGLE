@@ -34,6 +34,8 @@ TASKS = {}
 
 @dataclass
 class Task:
+    """A benchmark task: labeled locations (`df`) and their targets (`y`, same row order as `df`)."""
+
     name: str
     kind: str  # multiclass | multilabel | regression
     df: pd.DataFrame  # lat, lon, year, emb_year, is_test, als_site_id (if known)
@@ -43,14 +45,18 @@ class Task:
 
     @property
     def n_train(self):
+        """Number of training rows."""
         return int((~self.df["is_test"]).sum())
 
     @property
     def n_test(self):
+        """Number of test rows."""
         return int(self.df["is_test"].sum())
 
 
 def task(name):
+    """Decorator: register a zero-argument loader returning a `Task` under `name` in `TASKS`."""
+
     def deco(fn):
         TASKS[name] = fn
         return fn
@@ -59,6 +65,11 @@ def task(name):
 
 
 def load_task(name, clip_years=(2017, 2025)):
+    """Build task `name` and add `emb_year` (survey year rounded and clipped to `clip_years`).
+
+    Returns the `Task` with a 0..n-1 index on `df` and `y`; `meta["frac_year_clipped"]` is the share of rows whose
+    imagery year differs from the survey year because of the clipping.
+    """
     t = TASKS[name]()
     lo, hi = clip_years
     t.df["emb_year"] = t.df["year"].round().clip(lo, hi).astype(int)
@@ -69,6 +80,7 @@ def load_task(name, clip_years=(2017, 2025)):
 
 
 def _frame(df, lat, lon, year, is_test, als="als_site_id", extra=()):
+    """Standard location frame (lat, lon, year, is_test[, als_site_id, extra...]) from the named columns of `df`."""
     out = pd.DataFrame({
         "lat": df[lat].to_numpy(float),
         "lon": df[lon].to_numpy(float),
@@ -92,6 +104,7 @@ def _table(name, query=None):
 
 
 def _std(df, spec, is_test, year=None):
+    """`_frame` with the column names from the registry spec; `year` overrides the spec's year column."""
     return _frame(df, spec["lat"], spec["lon"], year or spec["year"], is_test, als=spec["als_id"])
 
 
@@ -103,6 +116,8 @@ def _multiclass(name, table, label_col, description, query=None):
     return Task(name, "multiclass", _std(df, spec, is_test.to_numpy()),
                 pd.DataFrame({"label": df[label_col].astype(str).to_numpy()}), description)
 
+
+# --- multiclass tasks: one label column of a registry table ---
 
 @task("nlcd")
 def _nlcd():
@@ -121,6 +136,7 @@ def _lfrdb_group():
 
 
 def _nps(level):
+    """NPS VMI plots labelled at NVC `level`; only plots whose vegetation map is on AWS (lidar-matched)."""
     return _multiclass(f"nps_vmi_{level}", "nps_vmi", f"nvc_{level}", f"NPS Vegetation Mapping Inventory plots: NVC {level}",
                        query="product_name_AWS.notna()")
 
@@ -130,6 +146,7 @@ task("nps_vmi_group")(lambda: _nps("group"))
 
 
 def _vegbench(level):
+    """VegBench plots labelled at USNVC `level`."""
     return _multiclass(f"vegbench_{level}", "vegbench", f"survey_{level}",
                        f"VegBench survey plots: USNVC {level} (published train/test split; val unused)",
                        query="split in ['train', 'test']")  # the validation split is not used
@@ -139,8 +156,11 @@ for _lvl in ("formation", "division", "macrogroup", "group"):
     task(f"vegbench_{_lvl}")(lambda _lvl=_lvl: _vegbench(_lvl))
 
 
+# --- multilabel tasks: species occurrence, one 0/1 column per species ---
+
 @task("bbs_occurrence")
 def _bbs():
+    """BBS route-years; the species count columns follow the 7 metadata columns of the table."""
     df, spec, is_test = _table("bbs")
     species = [c for c in df.columns[7:] if c not in ("test_split", "als_site_id", "als_n_points")]
     y = (df[species] > 0).astype(int)
@@ -150,6 +170,8 @@ def _bbs():
 
 @task("butterflies_occurrence")
 def _butterflies():
+    """Butterfly count sites. The table has one row per (survey, species), so it is aggregated to one row per site
+    (presence over all surveys) before the task is built."""
     df, spec, _ = _table("butterflies")
     df = df[df["count"] > 0]
     sites = df.groupby("EAGLE_site_index").agg(
@@ -164,6 +186,7 @@ def _butterflies():
 
 @task("snapshot_usa_occurrence")
 def _snapshot():
+    """SnapShot USA camera locations; `occ__<species>` columns, year = midpoint of the deployment years."""
     df, spec, is_test = _table("snapshot_usa")
     df["year"] = (df["first_year"] + df["last_year"]) / 2
     cols = [c for c in df.columns if c.startswith("occ__")]
@@ -175,11 +198,14 @@ def _snapshot():
 # year = 2022 (the Sentinel-2 year of SatBird); the labels pool 2010-2023 checklists, so the year is a reference only
 @task("satbird_winter_occupancy")
 def _satbird_winter():
+    """SatBird winter hotspots; `occ__<species>` columns hold occupancy (0/1)."""
     df, spec, is_test = _table("satbird_winter", query="split in ['train', 'test']")  # SatBird's validation split is not used
     cols = [c for c in df.columns if c.startswith("occ__")]
     return Task("satbird_winter_occupancy", "multilabel", _std(df, spec, is_test), df[cols].astype(np.int8).rename(columns=lambda c: c[5:]),
                 f"SatBird eBird hotspots (USA winter): species occupancy, {len(cols)} species")
 
+
+# --- regression tasks: numeric targets listed in the table's targets CSV ---
 
 def _regression(name, table, description, query=None):
     """Regression Task on registry table `table`; targets = the columns listed by its registry `targets` CSV. If that CSV

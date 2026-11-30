@@ -29,6 +29,7 @@ _DS = None
 
 
 def _init(cfg):
+    """Pool-worker initializer: build the cached-cookie dataset once per worker process."""
     global _DS
     import eagle_als.transforms  # noqa: F401
 
@@ -36,6 +37,7 @@ def _init(cfg):
 
 
 def _sample(i):
+    """Transformed sample i (seeded, so every run sees the same views)."""
     np.random.seed(i)
     import random
 
@@ -44,6 +46,7 @@ def _sample(i):
 
 
 def main():
+    """Measure peak GPU memory and step time of training steps over a range of batch sizes; write a CSV."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", required=True)
     p.add_argument("--opts", nargs="*", default=[])

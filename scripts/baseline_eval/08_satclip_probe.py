@@ -28,6 +28,7 @@ HEADLINE = import_module("02_linear_probe").HEADLINE
 
 
 def main():
+    """Embed every task's locations with the SatCLIP location tower and probe them like 02_linear_probe.py."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--model", required=True)
@@ -37,7 +38,7 @@ def main():
     a = ap.parse_args()
     out = ROOT / "scripts/baseline_eval/results" / a.model
     out.mkdir(parents=True, exist_ok=True)
-    enc = get_satclip(a.ckpt, "cpu")
+    enc = get_satclip(a.ckpt, "cpu")  # location encoder: (n, 2) tensor of (lon, lat) degrees -> (n, 256)
     write_markdown = import_module("02_linear_probe").write_markdown
 
     summaries, per_target = [], []
@@ -49,6 +50,7 @@ def main():
         with torch.no_grad():
             X[good] = enc(torch.from_numpy(ll[good])).float().numpy()
         for min_count in ([None] if task.kind == "regression" else a.min_counts):
+            # -> summary dict (headline metrics, row counts) and per-target DataFrame
             s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count)
             s.update(pooling="location", frac_year_clipped=task.meta["frac_year_clipped"], description=task.description)
             per.insert(1, "pooling", "location")

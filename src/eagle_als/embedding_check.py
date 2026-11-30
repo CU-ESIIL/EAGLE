@@ -36,12 +36,14 @@ POINTS_PER_COOKIE = 64
 
 
 def effective_rank(x):
+    """Effective rank of the centred rows of x: exp(entropy of the normalized singular values). 1 = collapsed."""
     s = torch.linalg.svdvals(x - x.mean(0))
     p = s / s.sum()
     return float(torch.exp(-(p * torch.log(p.clamp_min(1e-12))).sum()))
 
 
 def mean_offdiag_cos(x):
+    """Mean cosine similarity between distinct rows of x (near 1 = all embeddings point the same way)."""
     x = F.normalize(x, dim=1)
     n = len(x)
     return float(((x @ x.T).sum() - n) / (n * (n - 1)))
@@ -49,7 +51,7 @@ def mean_offdiag_cos(x):
 
 def sample_cookies(cache_dir, cfg, n_cookies=256):
     """Fixed model inputs for a seeded random sample of a cache's usable cookies."""
-    paths = pool_paths(cache_dir, min_points=cfg["min_points"])
+    paths = pool_paths(cache_dir, min_points=cfg["min_points"])  # cookie files with status ok and enough points
     paths = random.Random(0).sample(sorted(paths), min(n_cookies, len(paths)))
     return prepare_samples(paths, cfg)
 
@@ -81,6 +83,7 @@ class EmbeddingCheck(EvalTask):
     """A fixed sample of cookies, preprocessed once; run() reports the collapse statistics."""
 
     def __init__(self, spec, cfg):
+        """Preprocess a seeded sample of `n_cookies` cookies from the spec's cache_dir."""
         super().__init__(spec, cfg)
         self.samples = sample_cookies(spec["cache_dir"], cfg, spec.get("n_cookies", 256))
         if len(self.samples) < 2:
@@ -89,4 +92,5 @@ class EmbeddingCheck(EvalTask):
               f"{np.mean([len(s['coord']) for s in self.samples]):.0f} voxels per cookie", flush=True)
 
     def run(self, model, device):
+        """Collapse statistics of the current model (effective ranks, mean cosines, feature spread)."""
         return embedding_stats(model, self.samples, device)

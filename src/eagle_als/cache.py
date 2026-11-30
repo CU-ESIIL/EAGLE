@@ -30,13 +30,14 @@ from .fetch import fetch_and_save
 
 
 def cookie_path(out, site_id):
+    """Path of a site's cookie in cache `out`: cookies/<2-hex-digit shard of the id's CRC32>/<site_id>.npz."""
     site_id = str(site_id)
     shard = f"{abs(hash_str(site_id)) % 256:02x}"
     return Path(out) / "cookies" / shard / f"{site_id}.npz"
 
 
 def hash_str(s):
-    # stable across processes (python's hash() is salted)
+    """CRC32 of a string: stable across processes (Python's hash() is salted)."""
     import zlib
 
     return zlib.crc32(s.encode())
@@ -99,6 +100,7 @@ def imap_isolated(fn, jobs, workers, max_tasks_per_child=200):
 
 
 def read_manifest(out):
+    """All status records of cache `out` (site_id, status, n_points, error, tile, ...), latest attempt per site."""
     parts = sorted((Path(out) / "manifest").glob("part-*.parquet"))
     if not parts:
         return pd.DataFrame(columns=["site_id", "status"])
@@ -125,6 +127,12 @@ def build_cache(
     flush_every=100,
     max_hours=None,
 ):
+    """Fetch a cookie for every site of `sites` not yet in the cache `out` and record a status for each.
+
+    Sites are split across Slurm array tasks with `task_index::num_tasks`. Each fetch runs in a spawned process
+    (imap_isolated) so a PDAL crash loses only that site. Status records are written to manifest/part-*.parquet every
+    `flush_every` sites; `max_hours` stops early so a time-limited job can be resubmitted.
+    """
     out = Path(out)
     (out / "manifest").mkdir(parents=True, exist_ok=True)
     sites = sites.drop_duplicates(id_col)
@@ -166,7 +174,7 @@ def build_cache(
     records, t_start = [], time.time()
     deadline = None if max_hours is None else t_start + max_hours * 3600
 
-    def flush():
+    def flush():  # rewrite this run's manifest part with every record so far
         if records:
             pd.DataFrame(records).to_parquet(part, index=False)
 
@@ -177,6 +185,7 @@ def build_cache(
     ]
     args_by_id = dict(jobs)
     n_done = 0
+    # fetch_and_save writes the cookie and returns its status record (dict: status, n_points, error, tile, ...)
     for sid, rec, crashed in imap_isolated(fetch_and_save, jobs, workers):
         if crashed:
             path, tile, lat, lon = args_by_id[sid][:4]
@@ -200,6 +209,7 @@ def build_cache(
 
 
 def main():
+    """Command-line entry point: read the site table and call build_cache."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sites", required=True, help="parquet/csv table of sites")
     p.add_argument("--out", required=True)

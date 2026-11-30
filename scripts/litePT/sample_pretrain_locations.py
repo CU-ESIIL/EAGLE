@@ -23,6 +23,7 @@ from eagle_als.sites import add_site_ids, read_table
 
 
 def main():
+    """Draw --n locations over the 3DEP tiles (area-weighted), drop those near --exclude sites, write them with site ids."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--n", type=int, default=60000)
     p.add_argument("--out", required=True)

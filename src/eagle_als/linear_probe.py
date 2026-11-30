@@ -38,6 +38,7 @@ KINDS = ("multiclass", "multilabel", "regression")
 
 
 def _device(device):
+    """torch.device for "auto" (CUDA if visible, else CPU) or an explicit device string."""
     if device in (None, "auto"):
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
     return torch.device(device)
@@ -53,6 +54,7 @@ class LinearProbe:
 
     @torch.no_grad()
     def scores(self, X):
+        """(n, k) numpy array: logits, or (regression) predictions mapped back to the target units."""
         p = next(self.linear.parameters())
         Xs = (torch.as_tensor(np.asarray(X), dtype=p.dtype, device=p.device) - self.mu) / self.sd
         z = self.linear(Xs)
@@ -104,10 +106,11 @@ def _targets(Y, kind, n_classes, balanced, dev, dtype):
 
 
 def _train(linear, Xs, T, w, kind, l2, max_iter):
+    """Minimize the weighted loss + l2 penalty of `linear` in place with full-batch L-BFGS; returns `linear`."""
     opt = torch.optim.LBFGS(linear.parameters(), lr=1, max_iter=max_iter, history_size=20,
                             line_search_fn="strong_wolfe", tolerance_grad=1e-6, tolerance_change=1e-9)
 
-    def closure():
+    def closure():  # L-BFGS re-evaluates loss and gradient during its line search
         opt.zero_grad()
         z = linear(Xs)
         if kind == "multiclass":
@@ -168,6 +171,7 @@ def fit(X, Y, kind, l2, n_classes=None, balanced=True, device="auto", dtype=torc
 # ---- validation metrics (higher is better) -------------------------------------------------------------------
 
 def balanced_accuracy(y, scores):
+    """Balanced accuracy of the argmax class of `scores` (n, K) against integer labels `y`."""
     from sklearn.metrics import balanced_accuracy_score
 
     with warnings.catch_warnings():
@@ -191,6 +195,7 @@ def mean_auroc(Y, scores):
 
 
 def mean_r2(Y, pred):
+    """Mean R2 over target columns, each on its non-NaN rows (columns with < 2 rows or no variance skipped)."""
     Y = np.asarray(Y, dtype=float)
     Y = Y[:, None] if Y.ndim == 1 else Y
     r2 = []
@@ -221,7 +226,7 @@ def fit_select(X, Y, kind, n_classes=None, grid=L2_GRID, n_folds=3, seed=0, metr
     for f, (a, b) in enumerate(folds):
         prev = None
         for g, l2 in enumerate(grid):
-            prev = fit(X[a], Y[a], kind, l2, n_classes=n_classes, init=prev, **kw)
+            prev = fit(X[a], Y[a], kind, l2, n_classes=n_classes, init=prev, **kw)  # warm start from the previous l2
             cv[g, f] = metric(Y[b], prev.scores(X[b]))
     mean = np.nanmean(cv, 1)
     best = int(np.nanargmax(mean)) if np.isfinite(mean).any() else 0

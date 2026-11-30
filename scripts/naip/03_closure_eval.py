@@ -24,10 +24,12 @@ RADIUS, BLOCK = 12, 320
 
 
 def hp(a, s=3.0):
+    """High-pass filter: `a` minus its Gaussian blur (sigma s pixels), keeping edges and texture."""
     return a - ndimage.gaussian_filter(R.fill_nan(a), s)
 
 
 def estimators(naip, lr, X, XE):
+    """{name: (NAIP-side stack, lidar-side stack, shift search function)} for each estimator compared."""
     nir, lum = naip[3], F.luminance(naip)
     inten = R.fill_nan(lr.intensity)
     one = lambda a: a[None]  # noqa: E731
@@ -43,6 +45,7 @@ def estimators(naip, lr, X, XE):
 
 
 def pooled(n, x, est):
+    """Shift from block-wise estimates pooled over the image: pooled shift, bootstrap SD, block spread (MAD)."""
     blocks = R.block_estimates(n, x, BLOCK, RADIUS, estimator=est)
     if not blocks:
         return None

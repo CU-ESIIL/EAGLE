@@ -1,3 +1,10 @@
+"""Original on-the-fly 3DEP cookie loader (exploration notebooks; the pipelines use eagle_als.fetch / cache).
+
+`load_als_cookie` streams one cylinder of points around a location from a public 3DEP EPT tile with PDAL;
+`ALSCookieDataset` wraps it as a torch Dataset over a site table (one network fetch per item, no cache).
+The tile index path is relative, so import this from scripts/3dep/.
+"""
+
 import torch
 from torch.utils.data import Dataset, DataLoader
 from numpy.lib.recfunctions import structured_to_unstructured
@@ -20,9 +27,11 @@ EPT_STORAGE_CRS = "EPSG:3857"  # USGS public EPT tiles are indexed/stored in Web
 ALS_TILES = gpd.read_file('../../datasets/USGS_3dep/usgs_3dep_resources_AWS.geojson').set_index('name')
 
 def identity(x):
+    """Pass-through collate_fn (keeps the variable-size point clouds as a list)."""
     return x
 
 def get_utm_epsg(lon, lat):
+    """EPSG code (int) of the WGS84 UTM zone containing lon/lat, from the PROJ database."""
     utm_crs_list = query_utm_crs_info(
         datum_name="WGS 84",
         area_of_interest=AreaOfInterest(
@@ -97,6 +106,12 @@ def load_als_cookie(
 
 
 class ALSCookieDataset(Dataset):
+    """Cookies around the sites of a table (needs product_name_AWS, Latitude, Longitude), fetched on access.
+
+    An item is a float tensor [N, 8]: X, Y (relative to the cookie's minimum, m), Z, Intensity, ReturnNumber,
+    NumberOfReturns, PointSourceId, Classification.
+    """
+
     def __init__(self, site_table, radius=100):
         self.radius = radius
         self.site_table = site_table
@@ -105,7 +120,6 @@ class ALSCookieDataset(Dataset):
         return self.site_table.shape[0]
 
     def __getitem__(self, idx):
-        # Randomly select a sample from the butterflies dataset
         sample = self.site_table.iloc[idx]
         pipeline = load_als_cookie(
             als_tile_name=sample['product_name_AWS'],
@@ -115,7 +129,7 @@ class ALSCookieDataset(Dataset):
             radius=self.radius,
             out_crs=None,
         )
-        points = pipeline.arrays[0]
+        points = pipeline.arrays[0]  # structured array, UTM metres
         # relative coordinates
         points['X'] = points['X'] - points['X'].min()
         points['Y'] = points['Y'] - points['Y'].min()

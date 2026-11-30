@@ -47,6 +47,7 @@ class EvalTask:
 
 
 def build_tasks(specs, cfg):
+    """Instantiate one EvalTask per spec dict of the config's `eval_tasks` (type defaults to "classification")."""
     for module in TASK_MODULES:
         importlib.import_module(module)
     tasks = []

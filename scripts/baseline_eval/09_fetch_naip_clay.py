@@ -45,6 +45,11 @@ def task_radii(tasks, override=None, default=50.0):
 
 
 def load_partials(pdir):
+    """Concatenate the checkpoint shards in `pdir`: {field: array} (all None if there are none yet).
+
+    One entry per (point key, radius, file): NAIP `year`, `centre` (the year if the point itself lies in that file's
+    cell, else -1), `n` samples matched to a chip and `sum` of their chip embeddings (1024-d).
+    """
     keep = {k: [] for k in ("key", "radius", "file_id", "year", "centre", "n", "sum")}
     for f in sorted(pdir.glob("part_*.npz")):
         z = np.load(f, allow_pickle=False)
@@ -54,6 +59,7 @@ def load_partials(pdir):
 
 
 def main():
+    """Plan the (point, file) pairs, fetch the files not yet checkpointed, then pool the sums into one table per task."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--radii", default=None, help="optional yaml overriding registry radii: {task or table: metres}")
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
@@ -86,9 +92,9 @@ def main():
     print(f"[naip] {len(pts)} points, {len(want)} (point, radius) pairs; radii: "
           f"{radii}", flush=True)
 
-    index = N.build_index(out) if a.rebuild_index else N.load_index(out)
-    cells = N.CellFiles(index)
-    pairs = N.plan(pts, index, cells)
+    index = N.build_index(out) if a.rebuild_index else N.load_index(out)  # one row per file: key, size, year, cell
+    cells = N.CellFiles(index)  # cell -> {year: file}; picks the year nearest to a target
+    pairs = N.plan(pts, index, cells)  # one row per (point, file) the point's largest disc touches
     no_cover = len(pts) - pairs["pt"].nunique()
     print(f"[naip] {len(pairs)} (point, file) pairs over {pairs['file_id'].nunique()} files; "
           f"{no_cover} points touch no cell with NAIP embeddings", flush=True)
@@ -112,20 +118,23 @@ def main():
     meta = index.set_index("file_id")
 
     def work(fid):
+        """Download one file and return (fid, checkpoint records for every (point, radius) that needs it, error)."""
         row = meta.loc[fid]
         try:
-            bounds, emb = N.read_chips(row["key"])
+            bounds, emb = N.read_chips(row["key"])  # chip boxes (n, 4) in lon/lat, embeddings (n, 1024)
         except Exception as e:  # not recorded as done: retried on the next run
             return fid, None, repr(e)
         cell, recs = (int(row["iy"]), int(row["ix"])), []
         for pt, radii in jobs[fid]:
             lat, lon = float(pts["lat"].iat[pt]), float(pts["lon"].iat[pt])
             centre = int(row["year"]) if (int(np.floor(lat / N.CELL)), int(np.floor(lon / N.CELL))) == cell else -1
+            # chip_sums -> per radius: (samples of the disc matched to a chip in this cell, sum of their embeddings)
             for r, (n, s) in zip(radii, N.chip_sums(bounds, emb, cell, lat, lon, radii)):
                 recs.append((pts["key"].iat[pt], r, fid, int(row["year"]), centre, n, s))
         return fid, recs, None
 
     def write_shard(recs):
+        """Save a batch of records as the next partial/part_<n>.npz checkpoint."""
         n = len(list(out.glob("partial/part_*.npz")))
         np.savez(out / f"partial/part_{n:05d}.npz", key=np.array([r[0] for r in recs]),
                  radius=np.array([r[1] for r in recs], np.float64), file_id=np.array([r[2] for r in recs], np.int64),

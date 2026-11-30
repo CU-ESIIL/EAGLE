@@ -70,10 +70,12 @@ def setup_distributed():
 
 
 def is_main():
+    """True on rank 0, or when not running distributed (only this process logs and saves)."""
     return not (dist.is_available() and dist.is_initialized()) or dist.get_rank() == 0
 
 
 def all_reduce_mean(t):
+    """Mean of tensor `t` over all ranks (a copy; `t` itself unchanged when not distributed)."""
     if dist.is_available() and dist.is_initialized():
         t = t.clone()
         dist.all_reduce(t)
@@ -82,12 +84,14 @@ def all_reduce_mean(t):
 
 
 def seed_everything(seed):
+    """Seed Python, NumPy and torch RNGs."""
     random.seed(seed)
     np.random.seed(seed % 2**32)
     torch.manual_seed(seed)
 
 
 def worker_init_fn(worker_id):
+    """DataLoader worker init: distinct Python/NumPy seeds per worker (torch seeds workers itself)."""
     seed = (torch.initial_seed() + worker_id) % 2**32
     random.seed(seed)
     np.random.seed(seed)
@@ -108,6 +112,7 @@ class InfiniteRandomSampler(torch.utils.data.Sampler):
 
 # ---------------- optimization ----------------
 def amp_dtype(name="auto"):
+    """Autocast dtype: "auto" = bf16 on Ampere or newer GPUs, else fp16; or "bf16" / "fp16" / "fp32"."""
     if name == "auto":
         if torch.cuda.is_available() and torch.cuda.is_bf16_supported() and torch.cuda.get_device_capability()[0] >= 8:
             return torch.bfloat16
@@ -170,6 +175,7 @@ def lr_factor(step, total, warmup=0, schedule="constant"):
 
 
 def cosine_lr(step, total, warmup, final_ratio=1e-3):
+    """lr multiplier: linear warm-up over `warmup` steps, then cosine decay to `final_ratio` at `total`."""
     if step < warmup:
         return (step + 1) / warmup
     progress = (step - warmup) / max(1, total - warmup)
@@ -177,11 +183,14 @@ def cosine_lr(step, total, warmup, final_ratio=1e-3):
 
 
 def move_to(batch, device):
+    """Copy of a batch dict with every tensor moved to `device` (other values unchanged)."""
     return {k: (v.to(device, non_blocking=True) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
 
 
 # ---------------- checkpoints ----------------
 def save_checkpoint(out_dir, state, step, keep=3):
+    """Save `state` to <out_dir>/checkpoints/step_<step>.pth (atomically), point latest.txt at it and delete all but
+    the newest `keep` checkpoints. Returns the path."""
     ckpt_dir = Path(out_dir) / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     path = ckpt_dir / f"step_{step:08d}.pth"
@@ -196,6 +205,7 @@ def save_checkpoint(out_dir, state, step, keep=3):
 
 
 def latest_checkpoint(out_dir):
+    """Path of the checkpoint named in latest.txt, or None (fresh run)."""
     f = Path(out_dir) / "checkpoints" / "latest.txt"
     if f.exists():
         p = f.parent / f.read_text().strip()
@@ -218,6 +228,7 @@ class StopFlag:
         self.flag = True
 
     def should_stop(self):
+        """True once any rank got a signal or the time limit passed (all ranks agree, so they stop together)."""
         if self.max_hours is not None and time.time() - self.t0 > self.max_hours * 3600:
             self.flag = True
         t = torch.tensor([float(self.flag)], device="cuda" if torch.cuda.is_available() else "cpu")

@@ -38,7 +38,7 @@ def _fit(X, Y, kind, kw, **extra):
     """fit_select (l2 by CV) unless kw["l2"] fixes the penalty: then a single fit (the --light probe)."""
     kw = dict(kw)
     l2 = kw.pop("l2", None)
-    if l2 is None:
+    if l2 is None:  # both return a fitted probe with .predict / .scores and the chosen .l2
         return lp.fit_select(X, Y, kind, **extra, **kw)
     kw.pop("seed", None)
     return lp.fit(X, Y, kind, l2, **extra, **kw)
@@ -66,6 +66,8 @@ def evaluate(task, X, n_jobs=-1, seed=0, min_count=None, device="auto", col_weig
 
 
 def _multiclass(task, X, tr, te, kw, min_count):
+    """Softmax probe over the classes with enough train/test rows. Returns (summary, per-class F1 table, test
+    predictions as class indices, or None if fewer than 2 classes qualify)."""
     from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 
     y = task.y["label"].to_numpy()
@@ -77,7 +79,7 @@ def _multiclass(task, X, tr, te, kw, min_count):
     tr, te = tr & np.isin(y, classes), te & np.isin(y, classes)
     idx = {c: i for i, c in enumerate(classes)}
     probe = _fit(X[tr], np.array([idx[c] for c in y[tr]]), "multiclass", kw, n_classes=len(classes))
-    pred = np.asarray(classes)[probe.predict(X[te])]
+    pred = np.asarray(classes)[probe.predict(X[te])]  # predict -> class index per row
     yte = y[te]
     f1 = f1_score(yte, pred, labels=classes, average=None, zero_division=0)
     with warnings.catch_warnings():
@@ -93,6 +95,8 @@ def _multiclass(task, X, tr, te, kw, min_count):
 
 
 def _multilabel(task, X, tr, te, kw, min_count):
+    """One sigmoid per species with enough positives (and some negatives) in train and test. Returns (summary,
+    per-species AUROC/AP table, test scores, or None if no species qualifies)."""
     from sklearn.metrics import average_precision_score, roc_auc_score
 
     Y = task.y.to_numpy().astype(float)
@@ -103,7 +107,7 @@ def _multilabel(task, X, tr, te, kw, min_count):
         return dict(n_species=0), pd.DataFrame(), None
     Ytr, Yte = Y[tr][:, keep], Y[te][:, keep]
     probe = _fit(X[tr], Ytr, "multilabel", kw)
-    s = probe.scores(X[te])
+    s = probe.scores(X[te])  # (n_test, n_species) logits; AUROC/AP only need the ranking
     auc = np.array([roc_auc_score(Yte[:, j], s[:, j]) for j in range(len(keep))])
     ap = np.array([average_precision_score(Yte[:, j], s[:, j]) for j in range(len(keep))])
     prev = Yte.mean(0)
@@ -115,6 +119,8 @@ def _multilabel(task, X, tr, te, kw, min_count):
 
 
 def _regression(task, X, tr, te, kw, min_count):
+    """One output per target with >= 10 train and >= 5 test values (min_count is ignored). Returns (summary,
+    per-target R2/Spearman/RMSE table, test predictions, or None if no target qualifies)."""
     from scipy.stats import spearmanr
 
     Y = task.y.to_numpy(float)
@@ -124,7 +130,7 @@ def _regression(task, X, tr, te, kw, min_count):
         return dict(n_targets=0), pd.DataFrame(), None
     Y = Y[:, cols]
     probe = _fit(X[tr], Y[tr], "regression", kw)
-    P = probe.scores(X[te])
+    P = probe.scores(X[te])  # (n_test, n_targets) predictions in the original target units
     rows = []
     for k, j in enumerate(cols):
         m = np.isfinite(Y[te][:, k])

@@ -24,6 +24,8 @@ from eagle_als.train_utils import load_config
 
 
 class Timed:
+    """Wrap one transform and add its run time to acc[name]."""
+
     def __init__(self, name, fn, acc):
         self.name, self.fn, self.acc = name, fn, acc
 
@@ -35,6 +37,7 @@ class Timed:
 
 
 def profile_stages(cfg, n):
+    """Time cookie loading and each training transform on n cookies in this process; returns a per-stage table."""
     from eagle_als.data import CookiePoolDataset
     from eagle_als.fetch import load_cookie
 
@@ -77,6 +80,7 @@ def profile_stages(cfg, n):
 
 
 def profile_loader(cfg, workers, n_samples, batch_size):
+    """Samples/s of the real DataLoader for each worker count in `workers`; returns one row per count."""
     import torch
     from torch.utils.data import DataLoader
 
@@ -112,6 +116,7 @@ def profile_loader(cfg, workers, n_samples, batch_size):
 
 
 def main():
+    """Profile the transform stages and/or the DataLoader throughput and print the tables."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", required=True)
     p.add_argument("--opts", nargs="*", default=[])

@@ -7,15 +7,18 @@ from .register import fill_nan, standardize
 
 
 def ndvi(naip):
+    """NDVI from a NAIP (R, G, B, NIR, H, W) array."""
     r, n = naip[0], naip[3]
     return (n - r) / np.maximum(n + r, 1e-3)
 
 
 def luminance(naip):
+    """Mean of the R, G, B bands."""
     return naip[:3].mean(0)
 
 
 def grad_mag(a, sigma=1.0):
+    """Gradient magnitude of `a` after Gaussian smoothing (NaNs filled first)."""
     a = fill_nan(a)
     gy, gx = np.gradient(ndimage.gaussian_filter(a, sigma))
     return np.hypot(gx, gy)

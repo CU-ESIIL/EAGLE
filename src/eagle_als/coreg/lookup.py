@@ -29,6 +29,8 @@ def eval_displacement(res, e, n, h=0.0):
 
 
 class CalibrationDB:
+    """Read-only view of a calibration database directory (calibrations, coverage, units parquet + meta.json)."""
+
     def __init__(self, db_dir):
         import pandas as pd
 
@@ -40,6 +42,8 @@ class CalibrationDB:
         self.cell_m = int(self.meta.get("cell_m", 5000))
 
     def lookup(self, lat, lon, heights=(0.0, 10.0, 25.0)):
+        """JSON-ready dict for a point: its cell, the lidar projects covering it, and per NAIP survey the calibrated
+        NAIP-to-lidar displacement at the point (ground and at each of `heights` m)."""
         from pyproj import Transformer
         from shapely.geometry import Point
 

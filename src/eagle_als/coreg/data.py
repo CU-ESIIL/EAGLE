@@ -37,12 +37,14 @@ class Grid:
 
     @property
     def transform(self):
+        """rasterio Affine of the grid (north-up, origin at the upper-left corner)."""
         from rasterio.transform import Affine
 
         return Affine(self.res, 0, self.x0, 0, -self.res, self.y0)
 
     @property
     def bounds(self):
+        """(west, south, east, north) in the grid CRS."""
         return (self.x0, self.y0 - self.height * self.res, self.x0 + self.width * self.res, self.y0)
 
     @classmethod
@@ -115,6 +117,7 @@ def read_naip(items, grid):
 
 
 def naip_meta(item):
+    """Summary dict (id, date, year, gsd, crs) of a NAIP STAC item."""
     p = item.properties
     return dict(id=item.id, date=str(item.datetime.date()), year=int(p["naip:year"]), gsd=p.get("gsd"), crs=p.get("proj:code"))
 
@@ -181,6 +184,9 @@ class LidarRasters:
 
 
 def rasterize_lidar(pts, grid):
+    """Rasterize lidar points (structured array X, Y, Z, Classification, ReturnNumber, Intensity) onto `grid`:
+    returns LidarRasters: DSM (max Z), DTM (mean ground Z, gap-filled, smoothed), CHM = DSM - DTM, mean first-return
+    intensity and point density."""
     from scipy import ndimage
 
     H, W, res = grid.height, grid.width, grid.res

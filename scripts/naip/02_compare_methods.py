@@ -21,6 +21,7 @@ RADIUS, BLOCK = 8, 320
 
 
 def methods(naip, lr, X):
+    """{name: (NAIP-side stack, lidar-side stack, shift search function)} for each registration method."""
     nir, lum = naip[3], F.luminance(naip)
     ge, gl = F.grad_mag(lum), F.grad_mag(lr.chm)
     one = lambda a: a[None]  # noqa: E731
@@ -33,6 +34,7 @@ def methods(naip, lr, X):
 
 
 def summarize(blocks):
+    """Median shift, robust spread (1.4826 MAD) and median score over the block estimates of one method."""
     a = np.array([[b["dx"], b["dy"], b["score"]] for b in blocks])
     med = np.median(a[:, :2], 0)
     mad = 1.4826 * np.median(np.abs(a[:, :2] - med), 0)

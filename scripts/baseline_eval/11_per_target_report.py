@@ -29,6 +29,8 @@ def metric_of(p):
 
 
 def load(results):
+    """All models' per_target.csv rows under `results`, with a `model` column ("model" or "model/pooling"), keeping
+    one class-set scenario per task (min_count 1 where it exists)."""
     frames = []
     for f in sorted(results.glob("*/per_target.csv")):
         if f.parent.name in SUPERSEDED:
@@ -49,10 +51,13 @@ def load(results):
 
 
 def fmt(x, nd=3):
+    """Number with `nd` decimals, "" for NaN."""
     return "" if pd.isna(x) else f"{x:.{nd}f}"
 
 
 def report(d, min_test=10, full_max=16):
+    """Markdown lines, one section per task: a target x model table for tasks with <= full_max targets, else the
+    per-model distribution of the per-target metric and its best / worst targets."""
     order = list(dict.fromkeys(d["task"]))
     models = list(dict.fromkeys(d["model"]))
     out = []
@@ -100,6 +105,7 @@ def report(d, min_test=10, full_max=16):
 
 
 def main(light=False, min_test=10, full_max=16):
+    """Write results/[light/]per_target.md."""
     results = RESULTS / "light" if light else RESULTS
     d = load(results)
     if d.empty:

@@ -28,6 +28,8 @@ from . import register as R
 
 @dataclass
 class CoregResult:
+    """Constant NAIP-to-lidar fit: ground shift (dx, dy, m east/north) and lean (tx, ty: extra shift per m of height)."""
+
     dx: float
     dy: float
     tx: float
@@ -45,6 +47,7 @@ class CoregResult:
 
 
 def tall_fraction(chm, h=2.0):
+    """Share of pixels with canopy / object height above `h` m (little relief = weak registration signal)."""
     return float(np.mean(np.nan_to_num(chm) > h))
 
 
@@ -126,11 +129,13 @@ class FieldResult:
         return "poor"
 
     @property
-    def dx(self):  # ground shift at the grid centre
+    def dx(self):
+        """Ground shift east (m) at the grid centre."""
         return self.theta[0]
 
     @property
     def dy(self):
+        """Ground shift north (m) at the grid centre."""
         return self.theta[1]
 
     def asdict(self):

@@ -22,6 +22,8 @@ import pandas as pd
 
 
 def check_one(row, tmp):
+    """Fetch a 500 m square and a 100 m cookie at one location, cut the same cookie from the square's shard, and
+    compare them (point counts, HAG differences of matched points, timings). Returns a record dict."""
     from scipy.spatial import cKDTree
 
     from eagle_als.fetch import fetch_cookie, fetch_square
@@ -30,6 +32,7 @@ def check_one(row, tmp):
     rec = dict(tile=row["product_name_AWS"], lat=row["lat"], lon=row["lon"])
     try:
         t0 = time.time()
+        # both -> (arrays dict: xyz relative to the location, hag, ...; meta dict)
         sq, meta = fetch_square(rec["tile"], rec["lat"], rec["lon"], half_size=250.0)
         t1 = time.time()
         ck, _ = fetch_cookie(rec["tile"], rec["lat"], rec["lon"], radius=100.0)
@@ -63,6 +66,7 @@ def check_one(row, tmp):
 
 
 def main():
+    """Run check_one on a random sample of locations and print / save the comparison."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--locations", required=True)
     p.add_argument("--n", type=int, default=20)

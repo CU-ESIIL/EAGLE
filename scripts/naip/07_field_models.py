@@ -20,6 +20,8 @@ from eagle_als.coreg import model as M  # noqa: E402
 
 
 def cv(surfs, centre, model, win=1250, folds=4):
+    """Spatial CV score of a displacement-field model: fit on the other folds' windows (win m blocks), score =
+    mean pixel-weighted R^2 at the predicted displacement on the held-out windows."""
     rows = np.array([s["row"] for s in surfs])
     cols = np.array([s["col"] for s in surfs])
     fold = ((rows // win).astype(int) + 2 * (cols // win).astype(int)) % folds

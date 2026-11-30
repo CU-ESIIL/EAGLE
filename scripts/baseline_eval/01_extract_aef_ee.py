@@ -25,6 +25,7 @@ from eagle_bench.tasks import TASKS, load_task  # noqa: E402
 
 
 def main():
+    """Per task, sample the points not yet extracted through Earth Engine and write one new shard."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--project", required=True, help="Earth Engine cloud project id")
     ap.add_argument("--tasks", nargs="*", default=list(TASKS))
@@ -41,13 +42,13 @@ def main():
     for name in a.tasks:
         pts = load_task(name).df[["lat", "lon", "emb_year"]].drop_duplicates().reset_index(drop=True)
         pts["key"] = aef.point_key(pts)
-        done = aef.load_points(out)
+        done = aef.load_points(out)  # every point extracted so far (all tasks share the shards)
         if len(done):
             pts = pts[~pts["key"].isin(set(done["key"]))].reset_index(drop=True)
         print(f"[extract_ee] {name}: {len(pts)} points to do", flush=True)
         if pts.empty:
             continue
-        res = aef_ee.sample_points(pts, a.batch_size, a.workers)
+        res = aef_ee.sample_points(pts, a.batch_size, a.workers)  # pts + aef_year, c00..c63 (NaN = no valid pixel)
         res = pts[["key", "lat", "lon", "emb_year"]].merge(res.drop(columns=["lat", "lon", "emb_year"]), on="key")
         n_nan = int(res["c00"].isna().sum())
         n_other = int(((res["aef_year"] != res["emb_year"]) & (res["aef_year"] > 0)).sum())

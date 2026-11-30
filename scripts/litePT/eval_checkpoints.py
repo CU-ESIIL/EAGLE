@@ -26,6 +26,7 @@ from eagle_als.train_utils import load_config
 
 
 def main():
+    """Score every (or the chosen) checkpoint of a run on the config's eval tasks; write a CSV (and TensorBoard)."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run_dir")
     p.add_argument("--config", default=str(Path(__file__).with_name("configs") / "ssl_litept_s.py"),
@@ -48,7 +49,7 @@ def main():
     if not jobs:
         sys.exit(f"no checkpoints in {run / 'checkpoints'}")
 
-    tasks = build_tasks(cfg["eval_tasks"], cfg)
+    tasks = build_tasks(cfg["eval_tasks"], cfg)  # EvalTask objects, cookies preprocessed once for all checkpoints
     writer = None
     if a.tb:
         from torch.utils.tensorboard import SummaryWriter
@@ -64,7 +65,7 @@ def main():
             missing = [k for k in missing if k.startswith("teacher.backbone")]
             if missing:
                 raise RuntimeError(f"{path}: teacher backbone weights missing, e.g. {missing[:3]}")
-        logs = run_tasks(model, tasks, device)
+        logs = run_tasks(model, tasks, device)  # {"<task>/<metric>": value}
         print(f"[eval] step {step}: " + " ".join(f"{k}={v:.3f}" for k, v in logs.items()
                                                if tb_tag(k).startswith("eval/")), flush=True)
         rows += [dict(step=step, metric=k, value=v) for k, v in logs.items()]

@@ -12,6 +12,7 @@ from . import register as R
 
 
 def with_shadows(X, dsm, az, el):
+    """Feature stack X (C, H, W) plus the standardized shadow features of the DSM for sun azimuth / elevation."""
     sf = [F.standardize(a) for a in F.shadow_features(dsm, az, el)]
     return np.concatenate([X, np.stack(sf)]).astype(np.float32)
 
@@ -25,7 +26,7 @@ def fit_sun(naip, dsm, X, radius=10, window=800, azs=range(90, 271, 30), els=(30
     d = dsm[r0 : r0 + window, c0 : c0 + window]
     best = (-1, None, None)
 
-    def score(az, el):
+    def score(az, el):  # best regression R^2 over shifts with this sun position
         return R.regression_search(n, with_shadows(x, d, az % 360, el), radius).score
 
     for el in els:

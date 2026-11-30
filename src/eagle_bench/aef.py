@@ -50,6 +50,7 @@ def load_index(cache_dir=CACHE_DIR):
 
 
 def utm_epsg(lat, lon):
+    """WGS84 UTM zone of a point as an "EPSG:326xx" / "EPSG:327xx" string (the CRS of the AEF file covering it)."""
     zone = int(math.floor((lon + 180) / 6)) % 60 + 1
     return f"EPSG:{(32600 if lat >= 0 else 32700) + zone}"
 
@@ -104,17 +105,20 @@ def n_blocks(located):
 
 
 def dequantize(raw):
+    """int8 AEF values -> float embedding values (the dataset's signed-square scheme); NODATA -> NaN."""
     v = raw.astype(np.float32)
     return np.where(raw == NODATA, np.nan, (v / 127.5) ** 2 * np.sign(v))
 
 
 def _disc_offsets(radius_m):
+    """(r, mask): half-width r in pixels and a (2r+1, 2r+1) bool mask of the pixels whose centre is in the disc."""
     r = int(round(radius_m / PIXEL_M))
     dy, dx = np.mgrid[-r : r + 1, -r : r + 1]
     return r, (dy**2 + dx**2) * PIXEL_M**2 <= radius_m**2 + 1e-6
 
 
 def _unit(v):
+    """Rows of `v` scaled to unit length (zero rows -> NaN)."""
     n = np.linalg.norm(v, axis=-1, keepdims=True)
     return v / np.where(n > 0, n, np.nan)
 
@@ -164,7 +168,7 @@ def extract(located, radius_m=50.0, workers=8, log_every=20):
     pos = {idx: k for k, idx in enumerate(located.index)}
     t0, done = time.time(), 0
 
-    def work(item):
+    def work(item):  # one COG: returns the task rows and their (centre, disc mean, n_valid)
         url, idx = item
         sub = located.loc[idx]
         return idx, _read_file(url, sub["row"].to_numpy(), sub["col"].to_numpy(), radius_m)
@@ -185,6 +189,7 @@ def point_key(df):
 
 
 def embed_columns(prefix):
+    """Column names of the 64 embedding dimensions: "c00".."c63" (centre pixel) or "d00".."d63" (disc mean)."""
     return [f"{prefix}{i:02d}" for i in range(N_DIM)]
 
 

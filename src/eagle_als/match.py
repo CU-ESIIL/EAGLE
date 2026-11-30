@@ -31,6 +31,7 @@ GAP_RANGE = range(0, 6)
 
 
 def _lookup():
+    """get_als.get_nearest_year_product from src/streaming/3dep (not a package, so it is imported by path)."""
     if _3DEP not in sys.path:
         sys.path.insert(0, _3DEP)
     from get_als import get_nearest_year_product
@@ -47,6 +48,7 @@ def match_3dep(df, lat_col="lat", lon_col="lon", year_col="year", source="AWS", 
     rows = []
     for la, lo, yr in keys.itertuples(index=False):
         try:
+            # -> Series (product_name_<source>, collection_year_<source>, year_diff_<source>, ...) or None if uncovered
             r = find(float(la), float(lo), int(round(yr)), source=source)
         except Exception:  # footprint without a collection year, bad geometry, ...
             r = None
@@ -69,6 +71,7 @@ def match_3dep(df, lat_col="lat", lon_col="lon", year_col="year", source="AWS", 
 
 
 def gap_counts(d, split_col=None, gap_col="year_diff_AWS"):
+    """Rows of `d` with year gap <= N for N in GAP_RANGE (and per split with `split_col`)."""
     out = pd.DataFrame({"max_year_diff_N": list(GAP_RANGE), "n_rows": [int((d[gap_col] <= n).sum()) for n in GAP_RANGE]})
     if split_col:
         for val, name in ((False, "n_train"), (True, "n_test")):

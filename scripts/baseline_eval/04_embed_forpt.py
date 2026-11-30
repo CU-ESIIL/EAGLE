@@ -34,6 +34,7 @@ BENCH = Path("/home/jovyan/data-store/data/iplant/home/shared/esiil/als/benchmar
 
 
 def main():
+    """Work out the (site, radius) pairs to embed, skip those already in a shard, and embed the rest per radius."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=str(BENCH / "als_cache"))
     ap.add_argument("--out", default=str(BENCH / "embeddings/forpt"))
@@ -51,12 +52,13 @@ def main():
 
     sites = pd.read_parquet(Path(a.cache) / "sites.parquet")
     if a.radius_m == "task":
-        pairs = lidar_site_radii()
+        pairs = lidar_site_radii()  # DataFrame (als_site_id, radius_m): every cookie/radius pair the tasks need
         if a.radii:
             pairs = pairs[pairs.radius_m.isin([float(r) for r in a.radii.split(",")])]
     else:
         pairs = pd.DataFrame({"als_site_id": sites["als_site_id"], "radius_m": float(a.radius_m)})
     # cached = status "ok" in the cache manifest (stat-ing 86k files on the iRODS mount takes many minutes)
+    # read_manifest -> one row per fetched site (site_id, status ok / empty / error, ...)
     cached = set(read_manifest(a.cache).query("status == 'ok'")["site_id"].astype(str))
     model = None
     for radius, grp in pairs.groupby("radius_m"):
@@ -72,16 +74,24 @@ def main():
               f"-> {out}", flush=True)
         if todo:
             if model is None:
-                model = forpt.load_backbone(a.weights, device="cuda")
+                model = forpt.load_backbone(a.weights, device="cuda")  # frozen LitePT-S teacher, eval mode
             embed(a, model, radius, todo, out)
 
 
 def embed(a, model, radius, todo, out):
+    """Embed the cookies `todo` at disc `radius` and append them to `out` in shards of --shard-size cookies.
+
+    Cookies are read and preprocessed on --io-workers threads while the GPU runs, and packed into forward passes of
+    at most --point-budget points.
+    """
     import torch
 
     def prep(sid):
+        """(site id, preprocessed coords (N, 3) or None if the cookie is unreadable / empty after the crop)."""
         try:
-            return sid, forpt.preprocess(load_cookie(cookie_path(a.cache, sid))[0], radius, a.height, a.max_points)
+            # load_cookie -> (arrays dict: xyz, hag, classification, ...; metadata dict); only the arrays are used
+            cookie = load_cookie(cookie_path(a.cache, sid))[0]
+            return sid, forpt.preprocess(cookie, radius, a.height, a.max_points)
         except Exception as e:  # unreadable cookie or empty crop: skipped, reported
             print(f"[forpt] {sid}: {type(e).__name__}: {e}", flush=True)
             return sid, None
@@ -92,6 +102,7 @@ def embed(a, model, radius, todo, out):
             ids, feats, sizes, batch, batch_ids = [], [], [], [], []
 
             def flush():
+                """Run one forward pass on the packed clouds and move their (B, 1008) embeddings to `feats`."""
                 if batch:
                     feats.append(forpt.embed_coords(model, batch, "cuda"))
                     ids.extend(batch_ids)

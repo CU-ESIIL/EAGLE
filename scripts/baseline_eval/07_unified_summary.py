@@ -36,6 +36,11 @@ def expand_target_groups(df, per_path):
 
 
 def build(RESULTS=RESULTS):
+    """DataFrame with one row per (task, min_count) and one score column per model in RESULTS/*/summary.csv.
+
+    Models with several poolings for a task (AEF disc and centre) get one column per pooling ("model/pooling").
+    Rows are ordered by the task order of the first summary, then group rows, then per-target rows.
+    """
     cols = {}
     for f in sorted(RESULTS.glob("*/summary.csv")):
         if f.parent.name in SUPERSEDED:
@@ -73,7 +78,7 @@ def build(RESULTS=RESULTS):
 def main(light=False):
     """light=True: the quick probes in results/light/ (02_linear_probe.py --light) -> results/light/summary.md."""
     results = RESULTS / "light" if light else RESULTS
-    t = build(results)
+    t = build(results)  # (task, min_count) x model score table
     note = (["**Light probe**: one fit per task at a fixed l2 (no CV), all classes (min_count 1), features only. "
              "Quick and comparable across feature types, not final numbers.", ""] if light else [])
     lines = ["# Baseline results: score per task and feature type", ""] + note + [

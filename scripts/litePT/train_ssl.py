@@ -63,11 +63,13 @@ def build_loader(cfg, rank, world, epoch=0, start_step=0):
 
 
 def main():
+    """Train (or resume) one SSL run: set up DDP, model and optimizer, then loop over steps with periodic logging,
+    evaluation and checkpoints until total_steps or a stop signal."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", required=True)
     p.add_argument("--opts", nargs="*", default=[], help="config overrides key=value")
     a = p.parse_args()
-    cfg = load_config(a.config, a.opts)
+    cfg = load_config(a.config, a.opts)  # dict of the config file's variables, with the overrides applied
     rank, local_rank, world = setup_distributed()
     per_gpu, accum = resolve_batching(cfg, world)  # grad_accum / num_workers "auto" -> this job's GPUs and CPUs
     device = torch.device("cuda", local_rank) if torch.cuda.is_available() else torch.device("cpu")
@@ -78,8 +80,9 @@ def main():
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "config.json").write_text(json.dumps(cfg, indent=2, default=str))
 
-    model = SonataLitePT(cfg["backbone"], **cfg["ssl"]).to(device)
+    model = SonataLitePT(cfg["backbone"], **cfg["ssl"]).to(device)  # student + EMA teacher with the Sonata losses
     lr = cfg["lr"]
+    # AdamW parameter groups with layer-wise lr decay over the encoder blocks (student only; the teacher is EMA)
     groups = layerwise_param_groups(model.student, lr, cfg["weight_decay"], cfg["backbone"]["enc_depths"],
                                     cfg["layer_decay"])
     opt = torch.optim.AdamW(groups, lr=lr, weight_decay=cfg["weight_decay"])
@@ -117,7 +120,7 @@ def main():
     if is_main() and cfg.get("eval_tasks"):
         from eagle_als.evaluation import build_tasks
 
-        eval_tasks = build_tasks(cfg["eval_tasks"], cfg)
+        eval_tasks = build_tasks(cfg["eval_tasks"], cfg)  # EvalTask objects; their cookies are preprocessed here
     eval_every = cfg.get("eval_every", 0) if cfg.get("eval_tasks") else 0
 
     def evaluate():
@@ -127,7 +130,7 @@ def main():
             from eagle_als.evaluation import run_tasks, tb_tag
 
             t0 = time.time()
-            logs = run_tasks(model, eval_tasks, device)
+            logs = run_tasks(model, eval_tasks, device)  # {"<task>/<metric>": value}
             for k, v in logs.items():
                 writer.add_scalar(tb_tag(k), v, step)
             headline = {k: v for k, v in logs.items() if tb_tag(k).startswith("eval/")}
@@ -156,7 +159,7 @@ def main():
             print(f"[ssl] epoch {epoch}: {pool}", flush=True)
         t_data, t_last = 0.0, time.time()
         for i in range(steps_per_epoch):
-            model.set_step(step, total)
+            model.set_step(step, total)  # schedules: mask size / ratio, teacher temperature, EMA momentum
             for g in opt.param_groups:
                 g["lr"] = g["base_lr"] * lr_factor(step, total, cfg["warmup_steps"], cfg["lr_schedule"])
             opt.zero_grad(set_to_none=True)
@@ -168,13 +171,13 @@ def main():
                 ctx = nullcontext() if sync else ddp_model.no_sync()
                 with ctx:
                     with torch.autocast(device.type, dtype=dtype, enabled=device.type == "cuda"):
-                        losses = ddp_model(batch)
+                        losses = ddp_model(batch)  # dict: total "loss" plus per-loss values and diagnostics
                     scaler.scale(losses["loss"] / accum).backward()
             scaler.unscale_(opt)
             gnorm = torch.nn.utils.clip_grad_norm_(model.student.parameters(), cfg["clip_grad"])
             scaler.step(opt)
             scaler.update()
-            momentum = model.update_teacher()
+            momentum = model.update_teacher()  # EMA of the student into the teacher; returns the momentum used
             if cfg.get("empty_cache"):
                 torch.cuda.empty_cache()
             step += 1

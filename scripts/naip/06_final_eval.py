@@ -36,16 +36,20 @@ RAD, BLOCK = 12, 320
 
 
 def hp(a, s=3.0):
+    """High-pass filter: `a` minus its Gaussian blur (sigma s pixels), keeping edges and texture."""
     return a - ndimage.gaussian_filter(R.fill_nan(a), s)
 
 
 def pooled(Y, X, est=None):
+    """Pooled shift of block-wise estimates (default estimator: regression) and its bootstrap SD."""
     blocks = R.block_estimates(Y, X, BLOCK, RAD, estimator=est)
     r, sd = R.pool_surfaces(blocks, RAD)
     return dict(dx=r.dx, dy=r.dy, boot_sd=float(np.hypot(*sd)))
 
 
 def ground_pairs(d, lr, keys):
+    """NAIP-to-NAIP shifts of every pair of surveys, measured on open ground away from tall objects (where lean
+    does not act). Returns ({(a, b): (dx, dy)}, share of pixels used)."""
     chm = np.nan_to_num(lr.chm)
     near_tall = ndimage.binary_dilation(chm > 2, iterations=10)
     w = ((chm < 0.5) & ~near_tall).astype(float)
@@ -59,6 +63,7 @@ def ground_pairs(d, lr, keys):
 
 
 def variants(naip, lr, sun=None):
+    """Shift of one NAIP survey vs lidar by each method variant (NCC, regression raw / edges / shadows, full API)."""
     X0 = F.lidar_stack(lr)
     nir, lum = naip[3], F.luminance(naip)
     inten = R.fill_nan(lr.intensity)
