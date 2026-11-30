@@ -33,9 +33,10 @@ open questions, results and the dated log. Newest first in each log.
    afe3162; other tasks' numbers unchanged). Light table complete.
 3. ~~Compact the lidR feature shards~~ **done 2026-11-30**: one `part_00000.parquet` per radius (log below); loading
    r100 now takes < 1 s. Delete `$WORK/benchmarking/trash/lidr_stdmetrics_r*_shards_20261130` once a probe has run.
-3b. **Data audit follow-ups (2026-11-30, log below)**: ingest SatBird USA summer (raw is on /work, nothing built
-   from it); turn the BBS and butterflies notebooks into numbered scripts with README / catalog / provenance; decide
-   BBS route-year vs route-level rows (`route_presence.py` exists but is unused).
+3b. **Data audit follow-ups (2026-11-30, log below)**: SatBird USA summer **ingested** (eval table in
+   `datasets/SATBIRD_USA_summer_eval/`, on HF); still to do: registry entry + task (asked the user: it also adds 108k
+   sites to the pre-training exclusion), then cookies / AEF / NAIP / ForPT / lidR for it. BBS and butterflies
+   notebook-to-script cleanups: another agent on the user's machine (user, 2026-11-30). VegBench README written.
 4. AlphaEarth diagnostics (plan at the end): deferred (user, 2026-11-29: not now).
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
    AEF + lidar metrics concatenated (does lidar add anything beyond the satellite embedding?).
@@ -281,6 +282,14 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- **SatBird USA summer ingested** (user request). `00_build_hf_season.py` repackaged the 2026-11-29 Drive extract
+  into the HF layout (same columns, order and dtypes as USA_winter; 122,593 hotspots, 85,553 / 18,511 / 18,529;
+  the 50,781 hotspots shared with winter have the same split) and uploaded it to `sammlapp/SatBird-labels` (commit
+  9e670b6; README counts 2056fd3). `01_download.py` re-fetched both seasons from HF (winter hashes unchanged; winter
+  raw is now on Delta too). Stage 2: 108,298 hotspots kept (13,895 no footprint with a year, 400 only products
+  outside 2010-2023), 1,360 products, 107,863 unique `als_site_id`. Stage 3: `datasets/SATBIRD_USA_summer_eval/`
+  (614 of 670 species published, 540 with >= 20 in train and test; test 15%). Not registered yet.
+- **VegBench README** written (`datasets/VegBench_eval/README.md`); raw-file provenance is still not recorded.
 - **One features directory** (user request: copy one dir, pass one argument). All derived features moved (`mv`,
   same filesystem) to `$WORK/benchmarking/features/` (1.6 GB, ~230 files; repo symlink `datasets/raw/features`):
   `alphaearth/` (was `aef/points_ee`), `naip_clay/<task>.parquet` (was `naip_clay/pooled`), `forpt/r<R>_z/` (was

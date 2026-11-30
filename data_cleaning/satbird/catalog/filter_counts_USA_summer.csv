@@ -1,0 +1,5 @@
+step,n_hotspots,dropped
+1. hotspots in SatBird,122593,0
+2. valid coordinates,122593,0
+3. covered by a 3DEP footprint with a collection year,108698,13895
+4. 3DEP collection year inside the label years 2010-2023,108298,400

@@ -1075,3 +1075,16 @@ scripts as one argument (to run the probes on a laptop).
   checkpoint; producers default to the features dir; `09_fetch_naip_clay.py --pooled-out`.
 - Docs: `scripts/baseline_eval/README.md` ("Feature storage and running probes on another machine"), CLAUDE.md,
   working doc. Smoke-tested all five feature sets (results unchanged).
+
+
+## 2026-11-30: SatBird USA summer ingested and posted to HF; VegBench README
+
+Prompt: ingest SatBird summer and post it to HF; write the VegBench README (BBS/butterflies cleanups go to another agent).
+- `data_cleaning/satbird/00_fetch_season.sh` (the 2026-11-29 Drive streaming fetch, now in the repo) and
+  `00_build_hf_season.py` (HF layout: hotspots.parquet with split + probs from targets/*.json; original CSVs, species
+  list, range maps, stats). Uploaded USA_summer to HF `sammlapp/SatBird-labels` and filled its README counts.
+- Ran `01_download.py` (both seasons), `02_filter_and_match_als.py USA_summer`, `03_export.py USA_summer`:
+  `datasets/SATBIRD_USA_summer_eval/` (108,298 hotspots) + README; catalog CSVs for USA_summer.
+- `datasets/VegBench_eval/README.md`.
+- Not done: registry entry / benchmark task for satbird_summer (it would also extend the pre-training exclusion),
+  cookies and features.
