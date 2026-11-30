@@ -230,7 +230,10 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ### 2026-11-29 (NCSA Delta)
 
 - `--light` probe added (user decision above): `eagle_bench.probes.evaluate(l2=...)` does one `linear_probe.fit`
-  instead of `fit_select`; `07_unified_summary.py --light` writes `results/light/summary.md`. Not yet run.
+  instead of `fit_select`; `07_unified_summary.py --light` writes `results/light/summary.md`. Full probes queued
+  earlier (24782438-42) cancelled by the user; light probes submitted as 8-CPU / 1 h batch jobs (interactive jobs are
+  hard to get): alphaearth_center 24782601, naip_clay 24782602, forpt 24782603, lidr_std_terrain 24782604 and
+  lidr_std 24782605 (both after lidR r22.9 24782437).
 
 - Job check (evening): alphaearth_center+loc and naip_clay+loc done and committed; forpt+loc failed at blm_aim (no ForPT
   r22.9 dir; partial csv left uncommitted); lidR r22.9 timed out (submitted with -t 00:30:00), so its 4 dependent probes
