@@ -34,8 +34,13 @@ open questions, results and the dated log. Newest first in each log.
 3. ~~Compact the lidR feature shards~~ **done 2026-11-30**: one `part_00000.parquet` per radius (log below); loading
    r100 now takes < 1 s. Delete `$WORK/benchmarking/trash/lidr_stdmetrics_r*_shards_20261130` once a probe has run.
 3b. **Data audit follow-ups (2026-11-30, log below)**: SatBird USA summer **ingested** (eval table in
-   `datasets/SATBIRD_USA_summer_eval/`, on HF); still to do: registry entry + task (asked the user: it also adds 108k
-   sites to the pre-training exclusion), then cookies / AEF / NAIP / ForPT / lidR for it. BBS and butterflies
+   `datasets/SATBIRD_USA_summer_eval/`, on HF), **registered** as `satbird_summer` / task `satbird_summer_occupancy`
+   (benchmark only: no in-training `eval_tasks` entry, user 2026-11-30). Features in progress (log 2026-11-30, second
+   entry): Slurm jobs cookies 24805576 -> ForPT 24805579 + lidR 24805580 (afterany), NAIP 24805578. Check each log in
+   `$WORK/benchmarking/logs/<name>-<job>.out`; resubmit the same command if one timed out (all resumable). AEF still to do:
+   needs Earth Engine credentials on Delta (user: `earthengine authenticate --auth_mode=notebook`), then
+   `01_extract_aef_ee.py --project eagle-lidar --tasks satbird_summer_occupancy` (~7 min / 95k points). Then light
+   probes `--tasks satbird_summer_occupancy` for every model. BBS and butterflies
    notebook-to-script cleanups: another agent on the user's machine (user, 2026-11-30). VegBench README written.
 4. AlphaEarth diagnostics (plan at the end): deferred (user, 2026-11-29: not now).
 5. Later: lidar-nuisance-only baseline (point density, year, quality level: are labels confounded with acquisition?),
@@ -282,6 +287,18 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ### 2026-11-30 (NCSA Delta)
 
+- **SatBird summer registered; cookie and feature jobs submitted** (user: benchmark only, not an in-training eval task).
+  `datasets/registry.yaml` `satbird_summer` (radius 300 m like winter; this also adds its 108k hotspots to the
+  pre-training exclusion, `squares.EVAL_SITES`), task `satbird_summer_occupancy` (train + test, 92,421 hotspots, 614
+  species), `03_lidar_sites.py` priority last. `validate_datasets.py satbird_summer`: 108,298 rows, test share 0.153.
+  Site table rebuilt (old copy `als_cache/sites_before_satbird_summer_20261130.parquet`): 149,279 unique sites
+  (satbird_summer 107,863, 48,227 shared between tables); 63,203 to fetch = 62,568 SatBird summer + 635 BLM AIM sites
+  of the 2026-11-28 rebuild that had never been fetched. New sbatch wrappers `lidar_cache_delta.sbatch` (32 CPUs, 64
+  workers, 4 h, `--max-hours 3.7`; ~1.75 h expected at 10 cookies/s) and `naip_clay_delta.sbatch`. Jobs: cache
+  24805576; NAIP 24805578 (`--tasks satbird_summer_occupancy`, radius 300 m); ForPT 24805579 (`-p gpuA100x4 -t 12:00:00
+  --radius-m task`, ~8 GPU-h at the r100 rate of 2.25 cookies/s; also does the new blm_aim r22.9 cookies) and lidR
+  24805580 (task radii), both `afterany` on the cache. Balances before: CPU 18,081 / 20,000 h, GPU 941 / 1,000 h.
+  AEF not run: no Earth Engine credentials on Delta.
 - **SatBird USA summer ingested** (user request). `00_build_hf_season.py` repackaged the 2026-11-29 Drive extract
   into the HF layout (same columns, order and dtypes as USA_winter; 122,593 hotspots, 85,553 / 18,511 / 18,529;
   the 50,781 hotspots shared with winter have the same split) and uploaded it to `sammlapp/SatBird-labels` (commit

@@ -23,6 +23,6 @@ All share the same rows and split. Every species present at >= 1 hotspot in each
 - Encounter rates are 0 where the species is outside its eBird range map (SatBird's correction). Labels reflect birding effort and are noisy for rare species at hotspots with few checklists.
 - Source CRS of the coordinates is not stated by SatBird (eBird lat/lon); registry marks it `assumed`.
 - Nearby hotspots are common; SatBird's cluster split keeps hotspots within 5 km on one side, but hotspots further apart can still be close.
-- **Not registered yet** (no `datasets/registry.yaml` entry, so not in `squares.EVAL_SITES` or `eagle_bench.tasks`), and no cookies or features. 108,298 cookies is far above the ~2,000 suggested for an in-training task, so subsample before adding an `eval_tasks` entry.
+- Registered as `satbird_summer` (2026-11-30; radius 300 m, as winter), so its hotspots are excluded from pre-training (`squares.EVAL_SITES`); benchmark task `satbird_summer_occupancy` (train + test). It is deliberately **not** an in-training eval task (108,298 cookies; the suggested limit is ~2,000).
 
 Figures: `figures/01_map_split.png`, `02_species_hotspots_per_split.png`.

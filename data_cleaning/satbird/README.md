@@ -57,4 +57,4 @@ The labels pool one season's checklists over **2010-2023**, so a hotspot has no 
 
 ## Outputs
 
-`datasets/SATBIRD_USA_winter_eval/` (`SATBIRD_USA_summer_eval/` later): `location_encounter_rate.parquet`, `location_occupancy.parquet` and `location_species_summary.csv`. See the README there.
+`datasets/SATBIRD_USA_winter_eval/` and `datasets/SATBIRD_USA_summer_eval/`: `location_encounter_rate.parquet`, `location_occupancy.parquet` and `location_species_summary.csv`. See the README there.

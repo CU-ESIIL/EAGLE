@@ -24,7 +24,7 @@ from eagle_bench.tasks import _table  # noqa: E402
 
 BENCH = Path("/home/jovyan/data-store/data/iplant/home/shared/esiil/als/benchmarking")
 PRIORITY = ["nlcd", "ofo_trees", "butterflies", "vegbench", "nps_vmi", "lfrdb", "snapshot_usa", "blm_aim", "bbs",
-            "satbird_winter"]
+            "satbird_winter", "satbird_summer"]
 
 
 def main():

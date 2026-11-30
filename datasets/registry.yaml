@@ -93,6 +93,18 @@ satbird_winter:
   notes: SatBird's own split kept in split (train, val, test); test_split is True for test only. Labels pool Dec-Jan checklists 2010-2023; year is a reference only
   radius: 300
 
+satbird_summer:
+  path: datasets/SATBIRD_USA_summer_eval/location_occupancy.parquet
+  lat: lat
+  lon: lon
+  year: year
+  id: hotspot_id
+  split: {col: test_split, test: true}
+  source_crs: "eBird hotspot lat/lon as published in SatBird (HF sammlapp/SatBird-labels); datum not stated"
+  crs_status: assumed
+  notes: SatBird's own split kept in split (train, val, test); test_split is True for test only. Labels pool Jun-Jul checklists 2010-2023; year is a reference only. Benchmark only, not an in-training eval task (108k sites)
+  radius: 300
+
 bbs:
   path: datasets/BBS/BBS_train_test_als_available.parquet
   lat: Latitude

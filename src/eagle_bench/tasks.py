@@ -205,6 +205,15 @@ def _satbird_winter():
                 f"SatBird eBird hotspots (USA winter): species occupancy, {len(cols)} species")
 
 
+@task("satbird_summer_occupancy")
+def _satbird_summer():
+    """SatBird summer hotspots; `occ__<species>` columns hold occupancy (0/1)."""
+    df, spec, is_test = _table("satbird_summer", query="split in ['train', 'test']")  # SatBird's validation split is not used
+    cols = [c for c in df.columns if c.startswith("occ__")]
+    return Task("satbird_summer_occupancy", "multilabel", _std(df, spec, is_test), df[cols].astype(np.int8).rename(columns=lambda c: c[5:]),
+                f"SatBird eBird hotspots (USA summer): species occupancy, {len(cols)} species")
+
+
 # --- regression tasks: numeric targets listed in the table's targets CSV ---
 
 def _regression(name, table, description, query=None):

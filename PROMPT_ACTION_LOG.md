@@ -1088,3 +1088,15 @@ Prompt: ingest SatBird summer and post it to HF; write the VegBench README (BBS/
 - `datasets/VegBench_eval/README.md`.
 - Not done: registry entry / benchmark task for satbird_summer (it would also extend the pre-training exclusion),
   cookies and features.
+
+
+## 2026-11-30: SatBird summer registered; cookies and features submitted to Slurm
+
+Prompt: resume SatBird USA-summer ingestion; exclude it from in-training eval; ingest cookies and generate features
+for all feature sets (long tasks to Slurm).
+- `datasets/registry.yaml` `satbird_summer` (radius 300), task `satbird_summer_occupancy` in `eagle_bench/tasks.py`,
+  `03_lidar_sites.py` priority. No `eval_tasks` entry (user).
+- Site table rebuilt (63,203 cookies to fetch, incl. 635 unfetched BLM AIM sites). New
+  `scripts/baseline_eval/lidar_cache_delta.sbatch`, `naip_clay_delta.sbatch`. Submitted cache 24805576, NAIP 24805578,
+  ForPT 24805579 and lidR 24805580 (after the cache).
+- AEF pending: Earth Engine credentials are not on Delta.
