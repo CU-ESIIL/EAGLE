@@ -289,6 +289,8 @@ Details and paths in `CLAUDE.md` (Known data issues).
   views, class-set toggle (full), model toggles, one row per task (blm_aim / ofo_trees group R² underneath); a click
   expands the per-target table (sortable, target filter, min n_test, metric selector, mean / median / q10-q90 footer).
   The full view's blm_aim / ofo_trees mix old and new targets until the full probes are rerun.
+  Each expanded task also has a distribution chart (per-target dots, IQR box + median, mean diamond; one panel per
+  target group; follows the metric / filters; hover for target names).
 
 - Docstrings and comments (user request): every function in `src/eagle_bench`, `src/eagle_als` (incl. `coreg`) and
   `scripts/` (baseline_eval, litePT, naip, 3dep) now has a docstring, and calls into other modules carry a comment on what

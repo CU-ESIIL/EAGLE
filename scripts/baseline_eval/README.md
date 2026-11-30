@@ -187,7 +187,8 @@ of them skip what is already done.
 
 - Interactive page: [`results/results.html`](results/results.html) (one self-contained file, works offline: open it
   in a browser after `git pull`). Light and full probe views, one row per task and one column per feature set; click a
-  task to expand its per-target results (sortable, filterable by target name and test support, per-target metric
+  task to expand a distribution chart (one row per feature set: a dot per target, box = middle 50% with median,
+  diamond = mean; one panel per target group) and its per-target results (sortable, filterable by target name and test support, per-target metric
   selectable). Built by `12_results_html.py`, which `07_unified_summary.py` runs.
 - Combined table: [`results/summary.md`](results/summary.md): one row per task and rare-class setting, one column per
   feature set and radius.

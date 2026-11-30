@@ -1055,3 +1055,11 @@ Prompt: resolve next step 3 of the benchmarking working doc (merge the small lid
   als_site_id, read-back equality), swaps it in, moves the old shards to `$WORK/benchmarking/trash`.
 - Ran it on `features/lidr_stdmetrics/r{15,22.9,30,50,100}` (33k files -> 5); r100 loads in < 1 s instead of ~15 min.
 - `05_lidr_metrics.py`: buffered output, `--part-rows` (default 5000) rows per part instead of one file per batch.
+
+## 2026-11-30: distribution charts in the results page
+
+Prompt: a visual next to the tables: mean and distribution of per-target scores per target group across feature sets.
+- `12_results_html.py`: each expanded task gets an inline-SVG strip plot (one row per feature set, a dot per target,
+  IQR box + median, mean diamond with the value printed; one panel per target group for blm_aim / ofo_trees; dashed
+  chance / zero line; hover tooltip with target, value, n_test). Follows the panel's metric and filters. Layout checked
+  by rasterising the generated SVG (blm_aim, bbs_occurrence).
