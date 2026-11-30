@@ -19,11 +19,14 @@ open questions, results and the dated log. Newest first in each log.
    All 109 plots were in the old table, so AEF, NAIP and cookies exist (3 cookies empty, 105 with lidR/ForPT r30
    features); no feature work needed. The probe jobs submitted 2026-11-29 11:40 (24766939-45, pending) load the registry
    when they start, so their ofo_trees rows will use the new table; check that, else rerun ofo_trees for every model.
-1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim submitted 2026-11-29
-   (24766938); probes with and without terrain, with and without location, queued after it (24766939/38/40/41).
+1. lidR stdmetrics: done at r15/r30/r50/r100 (2026-11-25, job 24526193); r22.9 for blm_aim: 24766938 timed out at its
+   30 min limit (5,868/8,914 cookies kept), resumed as 24782437 (1 h); probes with and without terrain, with and
+   without location, queued after it (24782438/39 plain, 24782440/41 +loc).
    Then gradient boosting.
 1b. **Gain beyond location** (`02_linear_probe.py --with-location`, 2026-11-29): submitted for alphaearth_center
-   (24766943), naip_clay (24766944), forpt (24766945) and the lidR probes above. When done: gains table in Results
+   alphaearth_center (24766943) and naip_clay (24766944) **done**, committed 1282832; forpt (24766945) failed at blm_aim
+   (no ForPT r22.9 embeddings): ForPT r22.9 embedding job 24782376, forpt+loc probe 24782442 queued after it; lidR
+   probes above. When done: gains table in Results
    (`results/<model>+loc/gains.md`), then AEF + lidar the same way (`--base`, not written yet).
 2. Add `tabulate` to `envs/litept-gpu` (the GPU probe crashed at `summary.md`; written afterwards with `envs/eagle-bench`).
 4. AlphaEarth diagnostics (plan at the end), tests 1, 3, 5 first.
@@ -220,6 +223,14 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-29 (NCSA Delta)
+
+- Job check (evening): alphaearth_center+loc and naip_clay+loc done and committed; forpt+loc failed at blm_aim (no ForPT
+  r22.9 dir; partial csv left uncommitted); lidR r22.9 timed out (submitted with -t 00:30:00), so its 4 dependent probes
+  could never start (DependencyNeverSatisfied) and were cancelled. Resubmitted: ForPT r22.9 24782376, lidR 24782437,
+  lidR probes 24782438-41, forpt+loc 24782442. User asked why probes are slow (expected seconds per task). Cost per --with-location run: ~28 task x
+  class-set scenarios x 3 probes x (3 folds x 8 l2 + refit) = ~2,100 full-batch L-BFGS fits (up to 500 iterations,
+  tol 1e-6), and the tasks are larger than a few hundred rows: satbird 34k train x 1.2k features x 587 species, bbs
+  6.4k x 353, vegbench 6.2k x 73 classes. Not profiled yet (needs a compute node); options in the reply of this date.
 
 - Old OFO table `datasets/OFO_trees/plots_w_als.*` deleted by the user; OFO source recorded (Zenodo 22731179, 2026-09-14).
 
