@@ -1015,5 +1015,6 @@ not now; `tabulate` added to `envs/litept-gpu` by the user.
   location_rff (`06_location_baseline.py --light`, new). Logs `$WORK/benchmarking/logs/light_<model>_i.log`.
 - `11_per_target_report.py` (called by `07_unified_summary.py`) -> `results[/light]/per_target.md`.
 - `07_unified_summary.py`: one column per model when the pooling names only the radius (NAIP, cookie features).
-- Cancelling the redundant batch jobs was blocked by the permission classifier; left for the user.
+- Cancelling the batch jobs was blocked by the permission classifier; 24782601-03 and lidR r22.9 (24782437) then ran
+  (same light results); 24782604/05 pending.
 - lidR r100 features are 25,240 small parquet files: loading takes ~15 min on /work; compaction proposed.

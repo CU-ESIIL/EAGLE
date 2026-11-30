@@ -34,7 +34,7 @@ Per-target metric: **f1**; 112 targets.
 | forpt             |         109 |  0.078 |     0 |     0 |    0     | 0.125 | 0.267 |                 45 |                 0.125 |
 | lidr_std          |         109 |  0.03  |     0 |     0 |    0     | 0.012 | 0.101 |                 45 |                 0.056 |
 | lidr_std_terrain  |         109 |  0.053 |     0 |     0 |    0     | 0.069 | 0.188 |                 45 |                 0.095 |
-| location_rff      |         112 |  0.052 |     0 |     0 |    0     | 0.041 | 0.198 |                 50 |                 0.054 |
+| location_rff      |         112 |  0.053 |     0 |     0 |    0     | 0.041 | 0.198 |                 50 |                 0.055 |
 | naip_clay         |          96 |  0.105 |     0 |     0 |    0     | 0.14  | 0.362 |                 50 |                 0.154 |
 
 Highest and lowest f1 per model (targets with >= 10 positive test rows; value, n_test in brackets):
@@ -69,7 +69,7 @@ Highest and lowest f1 per model (targets with >= 10 positive test rows; value, n
 | forpt             | California Coastal Redwood Forest 0.46 (79); Central & Southern California Coastal Sage Scrub 0.37 (145); Chinkapin Oak-Shumard Oak-Blue Ash Alkaline Forest 0.29 (49)            | Appalachian & Interior Mesic Forest 0.00 (28); Intermountain Shadscale - Saltbush Scrub 0.00 (69); Mesic Longleaf Pine Flatwoods-Spodosol Woodland 0.00 (11) |
 | lidr_std          | California Coastal Redwood Forest 0.42 (79); Cascadian Oregon White Oak - Conifer Forest & Woodland 0.31 (27); Northern & Central Native Ruderal Flooded & Swamp Forest 0.21 (18) | Appalachian & Interior Mesic Forest 0.00 (28); California Conifer Forest & Woodland 0.00 (37); California Mesic & Pre-montane Chaparral 0.00 (36)            |
 | lidr_std_terrain  | California Coastal Redwood Forest 0.46 (79); Cascadian Oregon White Oak - Conifer Forest & Woodland 0.30 (27); Northern & Central Native Ruderal Flooded & Swamp Forest 0.26 (18) | Appalachian & Interior Mesic Forest 0.00 (28); California Annual Grassland 0.00 (12); California Broadleaf Forest & Woodland 0.00 (100)                      |
-| location_rff      | Temperate Pacific Tidal Salt & Brackish Marsh 0.59 (65); Southern Great Plains Tallgrass Prairie 0.52 (16); North-Central Oak - Hickory Forest & Woodland 0.46 (31)               | Appalachian Oak / Chestnut Forest 0.00 (73); California Annual Grassland 0.00 (12); California Broadleaf Forest & Woodland 0.00 (100)                        |
+| location_rff      | Temperate Pacific Tidal Salt & Brackish Marsh 0.59 (65); Southern Great Plains Tallgrass Prairie 0.52 (16); North-Central Oak - Hickory Forest & Woodland 0.43 (31)               | Appalachian Oak / Chestnut Forest 0.00 (73); California Annual Grassland 0.00 (12); California Broadleaf Forest & Woodland 0.00 (100)                        |
 | naip_clay         | Temperate Pacific Tidal Salt & Brackish Marsh 0.76 (65); Live Oak - Hickory - Palmetto Forest 0.52 (16); Southeastern Ruderal Grassland & Shrubland 0.51 (83)                     | Appalachian & Interior Mesic Forest 0.00 (28); Appalachian Oak / Chestnut Forest 0.00 (73); California Annual Grassland 0.00 (12)                            |
 
 ## nps_vmi_macrogroup
@@ -225,7 +225,7 @@ Per-target metric: **auroc**; 358 targets.
 | forpt             |         358 |  0.704 | 0.494 | 0.615 |    0.724 | 0.826 | 0.899 |                229 |                 0.714 |
 | lidr_std          |         358 |  0.719 | 0.523 | 0.636 |    0.725 | 0.834 | 0.91  |                229 |                 0.723 |
 | lidr_std_terrain  |         358 |  0.767 | 0.603 | 0.687 |    0.784 | 0.879 | 0.943 |                229 |                 0.772 |
-| location_rff      |         358 |  0.859 | 0.685 | 0.79  |    0.885 | 0.961 | 0.991 |                229 |                 0.84  |
+| location_rff      |         358 |  0.858 | 0.685 | 0.789 |    0.885 | 0.961 | 0.991 |                229 |                 0.84  |
 | naip_clay         |         353 |  0.836 | 0.664 | 0.775 |    0.879 | 0.942 | 0.97  |                228 |                 0.844 |
 
 Highest and lowest auroc per model (targets with >= 10 positive test rows; value, n_test in brackets):
@@ -249,7 +249,7 @@ Per-target metric: **auroc**; 215 targets.
 | forpt             |         214 |  0.529 | 0.25  | 0.443 |    0.534 | 0.643 | 0.725 |                 87 |                 0.555 |
 | lidr_std          |         214 |  0.531 | 0.372 | 0.456 |    0.53  | 0.605 | 0.687 |                 87 |                 0.555 |
 | lidr_std_terrain  |         214 |  0.585 | 0.377 | 0.494 |    0.588 | 0.658 | 0.815 |                 87 |                 0.593 |
-| location_rff      |         215 |  0.779 | 0.551 | 0.631 |    0.775 | 0.976 | 0.997 |                 87 |                 0.683 |
+| location_rff      |         215 |  0.779 | 0.552 | 0.631 |    0.775 | 0.976 | 0.997 |                 87 |                 0.683 |
 | naip_clay         |         215 |  0.725 | 0.498 | 0.612 |    0.703 | 0.867 | 0.98  |                 87 |                 0.673 |
 
 Highest and lowest auroc per model (targets with >= 10 positive test rows; value, n_test in brackets):
@@ -273,7 +273,7 @@ Per-target metric: **auroc**; 150 targets.
 | forpt             |         148 |  0.655 | 0.384 | 0.556 |    0.649 | 0.798 | 0.935 |                 69 |                 0.679 |
 | lidr_std          |         148 |  0.696 | 0.424 | 0.572 |    0.71  | 0.868 | 0.941 |                 69 |                 0.697 |
 | lidr_std_terrain  |         148 |  0.725 | 0.481 | 0.605 |    0.722 | 0.899 | 0.96  |                 69 |                 0.731 |
-| location_rff      |         150 |  0.746 | 0.483 | 0.603 |    0.777 | 0.937 | 0.978 |                 69 |                 0.768 |
+| location_rff      |         150 |  0.746 | 0.482 | 0.603 |    0.778 | 0.936 | 0.979 |                 69 |                 0.768 |
 | naip_clay         |         150 |  0.694 | 0.46  | 0.573 |    0.694 | 0.873 | 0.952 |                 69 |                 0.726 |
 
 Highest and lowest auroc per model (targets with >= 10 positive test rows; value, n_test in brackets):

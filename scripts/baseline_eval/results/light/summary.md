@@ -7,15 +7,15 @@ Test rows of the spatial hold-out. `score` names the metric (bal_acc = balanced 
 | task                                  |   min_count (0 = n/a) | score           |   alphaearth_center |   forpt |   lidr_std |   lidr_std_terrain |   location_rff |   naip_clay |
 |:--------------------------------------|----------------------:|:----------------|--------------------:|--------:|-----------:|-------------------:|---------------:|------------:|
 | nlcd                                  |                     1 | bal_acc         |               0.591 |   0.233 |      0.28  |              0.332 |          0.188 |       0.469 |
-| lfrdb_ecosys                          |                     1 | bal_acc         |               0.244 |   0.106 |      0.062 |              0.102 |          0.105 |       0.124 |
-| lfrdb_nvc_group                       |                     1 | bal_acc         |               0.221 |   0.105 |      0.063 |              0.09  |          0.113 |       0.122 |
+| lfrdb_ecosys                          |                     1 | bal_acc         |               0.244 |   0.106 |      0.062 |              0.102 |          0.106 |       0.124 |
+| lfrdb_nvc_group                       |                     1 | bal_acc         |               0.221 |   0.105 |      0.063 |              0.09  |          0.114 |       0.122 |
 | nps_vmi_macrogroup                    |                     1 | bal_acc         |               0.372 |   0.209 |      0.136 |              0.251 |          0.173 |       0.253 |
-| nps_vmi_group                         |                     1 | bal_acc         |               0.353 |   0.164 |      0.117 |              0.161 |          0.114 |       0.23  |
+| nps_vmi_group                         |                     1 | bal_acc         |               0.353 |   0.164 |      0.117 |              0.161 |          0.113 |       0.23  |
 | vegbench_formation                    |                     1 | bal_acc         |               0.414 |   0.239 |      0.146 |              0.185 |          0.162 |       0.3   |
 | vegbench_division                     |                     1 | bal_acc         |               0.433 |   0.257 |      0.143 |              0.209 |          0.169 |       0.293 |
 | vegbench_macrogroup                   |                     1 | bal_acc         |               0.344 |   0.191 |      0.122 |              0.215 |          0.181 |       0.249 |
 | vegbench_group                        |                     1 | bal_acc         |               0.293 |   0.15  |      0.084 |              0.151 |          0.125 |       0.193 |
-| bbs_occurrence                        |                     1 | mean_auroc      |               0.899 |   0.704 |      0.719 |              0.767 |          0.859 |       0.836 |
+| bbs_occurrence                        |                     1 | mean_auroc      |               0.899 |   0.704 |      0.719 |              0.767 |          0.858 |       0.836 |
 | butterflies_occurrence                |                     1 | mean_auroc      |               0.734 |   0.529 |      0.531 |              0.585 |          0.779 |       0.725 |
 | snapshot_usa_occurrence               |                     1 | mean_auroc      |               0.771 |   0.655 |      0.696 |              0.725 |          0.746 |       0.694 |
 | satbird_winter_occupancy              |                     1 | mean_auroc      |               0.925 |   0.791 |      0.724 |              0.808 |          0.893 |       0.912 |

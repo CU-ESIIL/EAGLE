@@ -150,7 +150,7 @@ One fit per task at l2 = 1e-2, all classes, features only (decision below). Tabl
 `scripts/baseline_eval/results/light/summary.md` (task scores, blm_aim and ofo_trees per target) and
 `results/light/per_target.md` (per-target spread: full per-target table for tasks with <= 16 targets; for the others
 quartiles of per-class F1 / per-species AUROC and the 3 best and worst targets with >= 10 positive test rows).
-lidR rows: all tasks except blm_aim (lidR r22.9 features incomplete, 5,868 of 8,914 cookies; job 24782437 pending).
+lidR rows: all tasks except blm_aim; lidR r22.9 finished at 21:49 (24782437), so the batch lidR light probes 24782604/05 (all tasks) will fill it in.
 
 | task (score) | AEF centre | NAIP Clay | ForPT | lidR + terrain | lidR | location RFF |
 |---|---|---|---|---|---|---|
@@ -166,9 +166,9 @@ lidR rows: all tasks except blm_aim (lidR r22.9 features incomplete, 5,868 of 8,
 | bbs_occurrence (auroc) | **0.899** | 0.836 | 0.704 | 0.767 | 0.719 | 0.858 |
 | butterflies_occurrence (auroc) | 0.734 | 0.725 | 0.529 | 0.585 | 0.531 | **0.779** |
 | snapshot_usa_occurrence (auroc) | **0.771** | 0.694 | 0.655 | 0.725 | 0.696 | 0.746 |
-| satbird_winter_occupancy (auroc) | **0.925** | 0.912 | 0.791 | 0.808 | 0.724 |  |
-| blm_aim (r2) | **0.481** | 0.390 | 0.173 |  |  |  |
-| ofo_trees (r2) | 0.213 | -0.218 | 0.266 | **0.610** | 0.516 |  |
+| satbird_winter_occupancy (auroc) | **0.925** | 0.912 | 0.791 | 0.808 | 0.724 | 0.893 |
+| blm_aim (r2) | **0.481** | 0.390 | 0.173 |  |  | 0.227 |
+| ofo_trees (r2) | 0.213 | -0.218 | 0.266 | **0.610** | 0.516 | -0.374 |
 
 Observations (light probe; not final numbers):
 - AEF is best on every classification task, on 3 of 4 occurrence tasks and on blm_aim; NAIP Clay second. ForPT and
@@ -279,7 +279,7 @@ Details and paths in `CLAUDE.md` (Known data issues).
 - **Light probes done in interactive job 24782747** (1 h, 8 CPUs): AEF, NAIP, ForPT (all tasks, ~2-5 min each),
   location RFF (new `06_location_baseline.py --light`), lidR with/without terrain (all but blm_aim; ~25 min each, almost
   all of it reading the 25,240 r100 shards). Per-target report `11_per_target_report.py` -> `per_target.md` (user
-  request). Results section updated. Batch copies 24782601-03 not cancelled (permission blocked): cancel them.
+  request). Results section updated. Batch copies 24782601-03 ran anyway (same results); lidR r22.9 24782437 done, 24782604/05 pending.
 
 - `--light` probe added (user decision above): `eagle_bench.probes.evaluate(l2=...)` does one `linear_probe.fit`
   instead of `fit_select`; `07_unified_summary.py --light` writes `results/light/summary.md`. Full probes queued
