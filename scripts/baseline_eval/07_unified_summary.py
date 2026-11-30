@@ -1,12 +1,13 @@
 """Unified results table: one row per task and class set, one column per feature type (model).
 
-    python scripts/baseline_eval/07_unified_summary.py
+    python scripts/baseline_eval/07_unified_summary.py [--light]
 
 Reads results/*/summary.csv and writes results/summary.md. Score = bal_acc (multiclass), mean_auroc (multilabel),
 mean_r2 (regression). Regression tasks with target groups (blm_aim) are reported as one row per group (mean R2 in the
 group) and one per target, not by the overall mean. Also called at the end of 02_linear_probe.py and 06_location_baseline.py.
 """
 
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -34,7 +35,7 @@ def expand_target_groups(df, per_path):
     return pd.concat([df[~grouped], pd.DataFrame(rows)], ignore_index=True)
 
 
-def build():
+def build(RESULTS=RESULTS):
     cols = {}
     for f in sorted(RESULTS.glob("*/summary.csv")):
         if f.parent.name in SUPERSEDED:
@@ -67,16 +68,20 @@ def build():
     return table
 
 
-def main():
-    t = build()
-    lines = ["# Baseline results: score per task and feature type", "",
+def main(light=False):
+    """light=True: the quick probes in results/light/ (02_linear_probe.py --light) -> results/light/summary.md."""
+    results = RESULTS / "light" if light else RESULTS
+    t = build(results)
+    note = (["**Light probe**: one fit per task at a fixed l2 (no CV), all classes (min_count 1), features only. "
+             "Quick and comparable across feature types, not final numbers.", ""] if light else [])
+    lines = ["# Baseline results: score per task and feature type", ""] + note + [
              "Test rows of the spatial hold-out. `score` names the metric (bal_acc = balanced accuracy, mean_auroc, "
              "mean_r2); `min_count` is the class-set scenario (20 = classes with >= 20 rows in train and test, "
              "1 = all). Blank = not run for that feature type. Per-model detail: `results/<model>/summary.md`.", "",
              t.round(3).astype(object).where(t.notna(), "").to_markdown(index=False), ""]
-    (RESULTS / "summary.md").write_text("\n".join(lines))
-    print(f"[summary] wrote {RESULTS / 'summary.md'} ({len(t)} rows, {t.shape[1] - 3} feature types)")
+    (results / "summary.md").write_text("\n".join(lines))
+    print(f"[summary] wrote {results / 'summary.md'} ({len(t)} rows, {t.shape[1] - 3} feature types)")
 
 
 if __name__ == "__main__":
-    main()
+    main(light="--light" in sys.argv)

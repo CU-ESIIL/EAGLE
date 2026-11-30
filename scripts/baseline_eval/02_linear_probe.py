@@ -3,6 +3,13 @@
     python scripts/baseline_eval/02_linear_probe.py                          # all tasks, both poolings
     python scripts/baseline_eval/02_linear_probe.py --tasks nlcd ofo_trees --pooling disc
     python scripts/baseline_eval/02_linear_probe.py --min-counts 20        # only the ">= 20 per split" class set
+    python scripts/baseline_eval/02_linear_probe.py --light --embeddings ... --model forpt   # quick probe (below)
+
+Light probe (--light): a quick result on every task while the data and features still change. One fit per task at a
+fixed l2 (--l2, default 1e-2: the middle of the penalties CV picked across models and tasks, 1e-5..1e2) instead of
+3-fold CV over 8 penalties (25 fits), all classes only (min_count 1), features only (no --with-location). Writes
+results/light/<model>/ and results/light/summary.md, so the full results are untouched. Numbers are lower than the
+tuned probe where the task wants a different penalty (small tables like ofo_trees, nlcd, butterflies want a stronger one).
 
 Class-set scenarios (--min-counts, default 20 and 1): a class or species is scored only if it has at least this
 many rows in each of train and test. Run on the full tables, 1 = all classes, 20 = the stable ones. Regression
@@ -112,10 +119,19 @@ def main():
                     help="also probe location alone and location + features on the same rows; writes results/<model>+loc/ "
                          "(see the docstring)")
     ap.add_argument("--n-boot", type=int, default=500, help="cluster-bootstrap replicates for --with-location")
+    ap.add_argument("--light", action="store_true",
+                    help="quick probe: one fit at --l2 (no CV), min_count 1 only, no --with-location; "
+                         "writes results/light/<model>/ (see the docstring)")
+    ap.add_argument("--l2", type=float, default=None, help="fixed l2 penalty, no CV (default with --light: 1e-2)")
     a = ap.parse_args()
+    if a.light:
+        if a.with_location:
+            ap.error("--light runs features only; drop --with-location")
+        a.min_counts = [1]
+        a.l2 = 1e-2 if a.l2 is None else a.l2
     if a.with_location:
         a.model += "+loc"
-    out = ROOT / "scripts/baseline_eval/results" / a.model
+    out = ROOT / "scripts/baseline_eval/results" / ("light" if a.light else "") / a.model
     out.mkdir(parents=True, exist_ok=True)
 
     if a.embeddings:
@@ -168,7 +184,7 @@ def main():
                           f"[{g['gain_lo']:+.3f}, {g['gain_hi']:+.3f}]", flush=True)
                 pd.DataFrame(gains).to_csv(out / "gains.csv", index=False)
             else:
-                s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count)
+                s, per = probes.evaluate(task, X, n_jobs=a.n_jobs, min_count=min_count, l2=a.l2)
             s.update(pooling=pooling, frac_year_clipped=task.meta["frac_year_clipped"], description=task.description)
             per.insert(1, "pooling", pooling)
             per.insert(2, "min_count", min_count)
@@ -185,7 +201,7 @@ def main():
     from importlib import import_module
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import_module("07_unified_summary").main()
+    import_module("07_unified_summary").main(light=a.light)
 
 
 def write_gains_markdown(df, path, model):

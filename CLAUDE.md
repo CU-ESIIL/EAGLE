@@ -103,7 +103,8 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
    (`01_extract_aef.py` = COG route, ~1 TB; only used for NLCD validation.)
 2. `02_linear_probe.py` → `results/<model>/{summary.csv,per_target.csv,summary.md}`. It rewrites the summary with
    only the tasks it runs: always run all tasks for a model. AEF: `--points ... --pooling center`; cookie-keyed
-   features: `--embeddings <dir>`.
+   features: `--embeddings <dir>`. While data change use `--light` (one fit, l2 = 1e-2, min_count 1, no location;
+   writes `results/light/`); the full probe is for final numbers (user, 2026-11-29).
 3. `03_lidar_sites.py` → site table for the shared cookie cache (priority order: small tasks first, SatBird last).
 4. `04_embed_forpt.py` → `$BENCH/embeddings/forpt/r<radius>_<z|hag>/part_*.parquet` (1008-d, resumable).
 

@@ -34,10 +34,22 @@ MIN_TRAIN = 20  # multiclass: rows per class in train
 MIN_TEST_CLASS = 5  # multiclass: rows per class in test
 
 
-def evaluate(task, X, n_jobs=-1, seed=0, min_count=None, device="auto", col_weight=None, rows=None, return_test=False):
+def _fit(X, Y, kind, kw, **extra):
+    """fit_select (l2 by CV) unless kw["l2"] fixes the penalty: then a single fit (the --light probe)."""
+    kw = dict(kw)
+    l2 = kw.pop("l2", None)
+    if l2 is None:
+        return lp.fit_select(X, Y, kind, **extra, **kw)
+    kw.pop("seed", None)
+    return lp.fit(X, Y, kind, l2, **extra, **kw)
+
+
+def evaluate(task, X, n_jobs=-1, seed=0, min_count=None, device="auto", col_weight=None, rows=None, return_test=False,
+             l2=None):
     """n_jobs: CPU threads for torch (-1 = leave torch's default). col_weight: per-column weights after
     standardization (eagle_als.linear_probe.block_weights). rows: optional bool mask; only these rows (and with a
-    finite X) are used. return_test: also return the scored test rows and their predictions (for evaluate_gain)."""
+    finite X) are used. return_test: also return the scored test rows and their predictions (for evaluate_gain).
+    l2: fixed penalty, one fit and no CV (quick "light" probe); None = choose it by 3-fold CV (25 fits)."""
     import torch
 
     if n_jobs and n_jobs > 0:
@@ -46,7 +58,7 @@ def evaluate(task, X, n_jobs=-1, seed=0, min_count=None, device="auto", col_weig
     ok = np.isfinite(X).all(1) & (True if rows is None else np.asarray(rows, bool))
     tr, te = ok & ~task.df["is_test"].to_numpy(), ok & task.df["is_test"].to_numpy()
     fn = dict(multiclass=_multiclass, multilabel=_multilabel, regression=_regression)[task.kind]
-    summary, per, test = fn(task, X, tr, te, dict(seed=seed, device=device, col_weight=col_weight), min_count)
+    summary, per, test = fn(task, X, tr, te, dict(seed=seed, device=device, col_weight=col_weight, l2=l2), min_count)
     summary.update(task=task.name, min_count=min_count, kind=task.kind, n_train=int(tr.sum()), n_test=int(te.sum()),
                    n_no_embedding=int((~ok).sum()), n_dim=X.shape[1])
     per.insert(0, "task", task.name)
@@ -64,7 +76,7 @@ def _multiclass(task, X, tr, te, kw, min_count):
         return dict(n_classes=len(classes)), pd.DataFrame(), None
     tr, te = tr & np.isin(y, classes), te & np.isin(y, classes)
     idx = {c: i for i, c in enumerate(classes)}
-    probe = lp.fit_select(X[tr], np.array([idx[c] for c in y[tr]]), "multiclass", n_classes=len(classes), **kw)
+    probe = _fit(X[tr], np.array([idx[c] for c in y[tr]]), "multiclass", kw, n_classes=len(classes))
     pred = np.asarray(classes)[probe.predict(X[te])]
     yte = y[te]
     f1 = f1_score(yte, pred, labels=classes, average=None, zero_division=0)
@@ -90,7 +102,7 @@ def _multilabel(task, X, tr, te, kw, min_count):
     if len(keep) == 0:
         return dict(n_species=0), pd.DataFrame(), None
     Ytr, Yte = Y[tr][:, keep], Y[te][:, keep]
-    probe = lp.fit_select(X[tr], Ytr, "multilabel", **kw)
+    probe = _fit(X[tr], Ytr, "multilabel", kw)
     s = probe.scores(X[te])
     auc = np.array([roc_auc_score(Yte[:, j], s[:, j]) for j in range(len(keep))])
     ap = np.array([average_precision_score(Yte[:, j], s[:, j]) for j in range(len(keep))])
@@ -111,7 +123,7 @@ def _regression(task, X, tr, te, kw, min_count):
     if not cols:
         return dict(n_targets=0), pd.DataFrame(), None
     Y = Y[:, cols]
-    probe = lp.fit_select(X[tr], Y[tr], "regression", **kw)
+    probe = _fit(X[tr], Y[tr], "regression", kw)
     P = probe.scores(X[te])
     rows = []
     for k, j in enumerate(cols):

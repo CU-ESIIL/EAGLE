@@ -35,6 +35,11 @@ open questions, results and the dated log. Newest first in each log.
 
 ## Decisions (user)
 
+- **Light probe while data change** (2026-11-29): until tasks and features are final, probe with `02_linear_probe.py
+  --light`: one fit at a fixed l2 = 1e-2 (no CV), all classes (min_count 1), features only (no `--with-location`).
+  Results in `results/light/<model>/` and `results/light/summary.md`. The full probe (CV over 8 penalties, both class
+  sets, gain beyond location) is for the final numbers.
+
 - **OFO survey unit (2026-11-29):** one standardized 30 m disc per plot at the plot centre, metrics from the stem-mapped
   trees inside it; plots that cannot hold the disc are dropped. Consistent with the other tasks and removes the
   instability of tiny plots; whole-plot footprints may be considered later. Targets (trees >= 25.4 cm DBH): live,
@@ -223,6 +228,9 @@ Details and paths in `CLAUDE.md` (Known data issues).
 ## Log
 
 ### 2026-11-29 (NCSA Delta)
+
+- `--light` probe added (user decision above): `eagle_bench.probes.evaluate(l2=...)` does one `linear_probe.fit`
+  instead of `fit_select`; `07_unified_summary.py --light` writes `results/light/summary.md`. Not yet run.
 
 - Job check (evening): alphaearth_center+loc and naip_clay+loc done and committed; forpt+loc failed at blm_aim (no ForPT
   r22.9 dir; partial csv left uncommitted); lidR r22.9 timed out (submitted with -t 00:30:00), so its 4 dependent probes
