@@ -1,4 +1,4 @@
-# SatBird (USA winter, summer pending): eBird hotspot encounter rates
+# SatBird (USA winter and summer): eBird hotspot encounter rates
 
 SatBird (Teng et al. 2023, NeurIPS D&B, [arXiv 2311.00936](https://arxiv.org/abs/2311.00936)) labels eBird hotspots in the USA with the encounter rate of 670 bird species: the share of the hotspot's complete checklists of one season (USA winter: December-January; USA summer: June-July; 2010-2023) that report the species. We use **only the original dataset's own data**: hotspot coordinates, labels and train/valid/test split all come from SatBird. Nothing is joined from eBird, and no split is made here.
 
@@ -9,7 +9,12 @@ SatBird (Teng et al. 2023, NeurIPS D&B, [arXiv 2311.00936](https://arxiv.org/abs
 - `hotspots.parquet`: one row per hotspot: `hotspot_id` (eBird locId), `lat`, `lon`, county/state, checklist counts, bioclim/soil values, SatBird's `split` (`train`/`valid`/`test`) and `probs` (the 670 encounter rates, in the order of `species_list.txt`).
 - `species_list.txt` (scientific names), SatBird's `train/valid/test_split.csv`.
 
-`USA_winter`: 53,361 hotspots (38,241 train / 8,323 valid / 6,797 test). `USA_summer` is not in the repo yet; when it is, run the same scripts with `USA_summer`.
+`USA_winter`: 53,361 hotspots (38,241 train / 8,323 valid / 6,797 test). `USA_summer`: 122,593 hotspots (85,553 train / 18,511 valid / 18,529 test); 50,781 hotspots are in both seasons, with the same split in each.
+
+USA_summer was added to the HF repo on 2026-11-30 (commit 9e670b6) from SatBird's original Google Drive archive:
+`00_fetch_season.sh` streams the archive and keeps only its non-image files; `00_build_hf_season.py` builds
+`hotspots.parquet` in the USA_winter format (checked: same columns, order and dtypes) and uploads the folder. These
+two stages are run once per season, not part of the normal run.
 
 ## Run order
 
