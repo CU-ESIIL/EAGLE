@@ -46,10 +46,12 @@ def build(RESULTS=RESULTS):
         df["score"] = [r[PRIMARY[r["kind"]]] for _, r in df.iterrows()]
         df["min_count"] = df["min_count"].fillna(0).astype(int)  # regression has no class set
         df = expand_target_groups(df, f.parent / "per_target.csv")
-        multi = df["pooling"].nunique() > 1
+        multi = (df.groupby("task")["pooling"].nunique() > 1).any()  # AEF disc + centre; NAIP pooling = radius
+        if not multi:
+            cols[f.parent.name] = df.set_index(["task", "min_count"])["score"]
+            continue
         for pooling, g in df.groupby("pooling"):
-            name = f"{f.parent.name}/{pooling}" if multi else f.parent.name
-            cols[name] = g.set_index(["task", "min_count"])["score"]
+            cols[f"{f.parent.name}/{pooling}"] = g.set_index(["task", "min_count"])["score"]
     table = pd.DataFrame(cols)
     kinds = {}
     for f in RESULTS.glob("*/summary.csv"):
@@ -77,10 +79,15 @@ def main(light=False):
     lines = ["# Baseline results: score per task and feature type", ""] + note + [
              "Test rows of the spatial hold-out. `score` names the metric (bal_acc = balanced accuracy, mean_auroc, "
              "mean_r2); `min_count` is the class-set scenario (20 = classes with >= 20 rows in train and test, "
-             "1 = all). Blank = not run for that feature type. Per-model detail: `results/<model>/summary.md`.", "",
+             "1 = all). Blank = not run for that feature type. Per-model detail: `results/<model>/summary.md`; per-target spread: `per_target.md`.", "",
              t.round(3).astype(object).where(t.notna(), "").to_markdown(index=False), ""]
     (results / "summary.md").write_text("\n".join(lines))
     print(f"[summary] wrote {results / 'summary.md'} ({len(t)} rows, {t.shape[1] - 3} feature types)")
+    import importlib.util  # per-target report (11_per_target_report.py) next to the summary
+    spec = importlib.util.spec_from_file_location("per_target", Path(__file__).with_name("11_per_target_report.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.main(light=light)
 
 
 if __name__ == "__main__":
