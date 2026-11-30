@@ -28,9 +28,9 @@ open questions, results and the dated log. Newest first in each log.
    (no ForPT r22.9 embeddings): ForPT r22.9 embedding job 24782376, forpt+loc probe 24782442 queued after it; lidR
    probes above. When done: gains table in Results
    (`results/<model>+loc/gains.md`), then AEF + lidar the same way (`--base`, not written yet).
-2. **Light probes done 2026-11-29** in interactive job 24782747 (Results). Redundant batch copies 24782601-03 still
-   queued: cancel them (`scancel 24782601 24782602 24782603`; they would only rewrite the same results). Still to do:
-   lidR light probes on blm_aim after lidR r22.9 (24782437; its dependents 24782604/05 rerun all lidR tasks).
+2. **Light probes done 2026-11-29** in interactive job 24782747 (Results). Batch copies 24782601-03 also ran (21:32,
+   same config, same numbers). lidR r22.9 done (24782437, 21:49); 24782604/05 (lidR light, all tasks incl. blm_aim)
+   pending: when done, commit `results/light/` and fill the blm_aim lidR cells of the Results table.
 3. **Compact the lidR feature shards**: `features/lidr_stdmetrics/r100` has 25,240 small parquet files (ForPT r100: 104),
    so loading it takes ~15 min on /work (most of a lidR probe's time). Merge each radius into a few files (new dir,
    then swap) and have `05_lidr_metrics.py` write bigger parts.
