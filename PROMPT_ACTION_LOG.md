@@ -996,3 +996,11 @@ disc per plot (not whole plots, not several discs per plot).
   pre-training); `eagle_bench.tasks` ofo_trees uses the generic regression loader; `check_lidar_sources.py` preset updated.
 - `envs/eagle-bench`: openpyxl added by the user (FIA species list).
 - Check probes (AEF, lidR) on the new task run and deleted; docs updated (both working docs, CLAUDE.md).
+
+## 2026-11-29: job check, light probe
+
+Prompt: check the probe/lidR jobs; commit results, run the ForPT r22.9 embedding; why are probes slow; add a light probe
+(keep rare classes, features only, one fit, no l2 tuning).
+- alphaearth_center+loc, naip_clay+loc committed; forpt+loc failed at blm_aim (no ForPT r22.9); lidR r22.9 timed out
+  (30 min limit). Resubmitted ForPT r22.9 embedding 24782376, lidR 24782437 + probes 24782438-41, forpt+loc 24782442.
+- `02_linear_probe.py --light [--l2 1e-2]` -> `results/light/<model>/`, `07_unified_summary.py --light`.
