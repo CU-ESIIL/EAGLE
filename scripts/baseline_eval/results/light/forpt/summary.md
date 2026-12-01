@@ -20,10 +20,10 @@ Test rows only (the datasets' spatial hold-out). `frac clipped` = share of rows 
 
 | task                     |   score |   mean_ap | auroc range (per species)   | ap range (per species)   |   min_count | pooling      |   n_train |   n_test |   n_no_embedding |   frac_year_clipped |   mean_auroc |   mean_prevalence |   n_species |
 |:-------------------------|--------:|----------:|:----------------------------|:-------------------------|------------:|:-------------|----------:|---------:|-----------------:|--------------------:|-------------:|------------------:|------------:|
-| bbs_occurrence           |   0.704 |     0.053 | 0.01 - 1.00                 | 0.00 - 0.65              |           1 | cookie_r100m |      6450 |     6484 |                0 |               0.215 |        0.704 |             0.017 |         358 |
 | butterflies_occurrence   |   0.529 |     0.19  | 0.00 - 1.00                 | 0.01 - 1.00              |           1 | cookie_r50m  |       135 |      129 |                1 |               0.343 |        0.529 |             0.136 |         214 |
 | snapshot_usa_occurrence  |   0.655 |     0.086 | 0.00 - 1.00                 | 0.00 - 0.91              |           1 | cookie_r100m |      1568 |     1721 |              120 |               0     |        0.655 |             0.035 |         148 |
 | satbird_winter_occupancy |   0.791 |     0.207 | 0.20 - 1.00                 | 0.00 - 0.88              |           1 | cookie_r100m |     32887 |     5883 |             1744 |               0     |        0.791 |             0.087 |         584 |
+| bbs_occurrence           |   0.698 |     0.096 | 0.01 - 1.00                 | 0.00 - 0.78              |           1 | cookie_r100m |      1386 |     1402 |                0 |               0.17  |        0.698 |             0.037 |         346 |
 
 ## regression (score = mean_r2)
 

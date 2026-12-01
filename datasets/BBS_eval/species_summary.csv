@@ -1,0 +1,445 @@
+species,n_train,n_test,prevalence_train,prevalence_test
+Western Grebe,2,3,0.0014,0.0021
+Red-necked Grebe,0,1,0.0,0.0007
+Horned Grebe,0,1,0.0,0.0007
+Eared Grebe,1,1,0.0007,0.0007
+Pied-billed Grebe,9,19,0.0065,0.0136
+Common Loon,9,13,0.0065,0.0093
+Red-throated Loon,1,0,0.0007,0.0
+Marbled Murrelet,0,2,0.0,0.0014
+Glaucous Gull,1,0,0.0007,0.0
+Glaucous-winged Gull,0,2,0.0,0.0014
+Great Black-backed Gull,1,1,0.0007,0.0007
+Western Gull,1,0,0.0007,0.0
+Herring Gull,7,2,0.0051,0.0014
+California Gull,3,2,0.0022,0.0014
+Ring-billed Gull,8,9,0.0058,0.0064
+Short-billed Gull,1,1,0.0007,0.0007
+Laughing Gull,8,5,0.0058,0.0036
+Franklin's Gull,0,2,0.0,0.0014
+Bonaparte's Gull,0,2,0.0,0.0014
+Sabine's Gull,1,0,0.0007,0.0
+Gull-billed Tern,1,0,0.0007,0.0
+Caspian Tern,1,1,0.0007,0.0007
+Royal Tern,1,1,0.0007,0.0007
+Sandwich Tern,1,0,0.0007,0.0
+Forster's Tern,2,2,0.0014,0.0014
+Common Tern,1,0,0.0007,0.0
+Arctic Tern,1,0,0.0007,0.0
+Least Tern,2,0,0.0014,0.0
+Black Tern,1,3,0.0007,0.0021
+Black Skimmer,1,0,0.0007,0.0
+Anhinga,0,2,0.0,0.0014
+Double-crested Cormorant,3,4,0.0022,0.0029
+American White Pelican,4,3,0.0029,0.0021
+Brown Pelican,2,1,0.0014,0.0007
+Common Merganser,3,2,0.0022,0.0014
+Mallard,63,72,0.0455,0.0514
+Mexican Duck,1,0,0.0007,0.0
+Mottled Duck,3,3,0.0022,0.0021
+Gadwall,9,11,0.0065,0.0078
+American Wigeon,2,2,0.0014,0.0014
+Green-winged Teal,1,1,0.0007,0.0007
+Blue-winged Teal,12,7,0.0087,0.005
+Cinnamon Teal,4,3,0.0029,0.0021
+Northern Shoveler,7,5,0.0051,0.0036
+Northern Pintail,6,2,0.0043,0.0014
+Wood Duck,11,12,0.0079,0.0086
+Redhead,2,4,0.0014,0.0029
+Canvasback,0,2,0.0,0.0014
+Lesser Scaup,1,2,0.0007,0.0014
+Ring-necked Duck,1,0,0.0007,0.0
+Bufflehead,0,1,0.0,0.0007
+Ruddy Duck,1,5,0.0007,0.0036
+Greater White-fronted Goose,1,0,0.0007,0.0
+Canada Goose,57,54,0.0411,0.0385
+Black-bellied Whistling-Duck,11,9,0.0079,0.0064
+Fulvous Whistling-Duck,1,2,0.0007,0.0014
+Mute Swan,0,1,0.0,0.0007
+Trumpeter Swan,2,1,0.0014,0.0007
+Roseate Spoonbill,2,0,0.0014,0.0
+White Ibis,3,3,0.0022,0.0021
+Glossy Ibis,3,0,0.0022,0.0
+White-faced Ibis,1,4,0.0007,0.0029
+Wood Stork,1,0,0.0007,0.0
+American Bittern,22,23,0.0159,0.0164
+Least Bittern,1,0,0.0007,0.0
+Great Blue Heron,56,53,0.0404,0.0378
+Great Egret,16,12,0.0115,0.0086
+Snowy Egret,4,4,0.0029,0.0029
+Reddish Egret,1,0,0.0007,0.0
+Tricolored Heron,1,0,0.0007,0.0
+Little Blue Heron,3,6,0.0022,0.0043
+Western Cattle-Egret,7,8,0.0051,0.0057
+Green Heron,9,9,0.0065,0.0064
+Black-crowned Night Heron,8,11,0.0058,0.0078
+Yellow-crowned Night Heron,2,8,0.0014,0.0057
+Sandhill Crane,26,16,0.0188,0.0114
+Limpkin,3,4,0.0022,0.0029
+King Rail,0,1,0.0,0.0007
+Clapper Rail,5,3,0.0036,0.0021
+Ridgway's Rail,0,2,0.0,0.0014
+Virginia Rail,3,1,0.0022,0.0007
+Sora,16,12,0.0115,0.0086
+Common Gallinule,3,5,0.0022,0.0036
+American Coot,8,12,0.0058,0.0086
+Red Phalarope,1,0,0.0007,0.0
+Wilson's Phalarope,2,3,0.0014,0.0021
+American Avocet,1,1,0.0007,0.0007
+Black-necked Stilt,6,6,0.0043,0.0043
+American Woodcock,15,13,0.0108,0.0093
+Wilson's Snipe,57,60,0.0411,0.0428
+Pectoral Sandpiper,1,0,0.0007,0.0
+Dunlin,1,0,0.0007,0.0
+Semipalmated Sandpiper,1,0,0.0007,0.0
+Marbled Godwit,3,3,0.0022,0.0021
+Lesser Yellowlegs,1,0,0.0007,0.0
+Willet,12,9,0.0087,0.0064
+Upland Sandpiper,29,26,0.0209,0.0185
+Spotted Sandpiper,7,6,0.0051,0.0043
+Long-billed Curlew,16,14,0.0115,0.01
+Killdeer,255,248,0.184,0.1769
+Wilson's Plover,1,0,0.0007,0.0
+Mountain Plover,3,1,0.0022,0.0007
+American Oystercatcher,2,0,0.0014,0.0
+Gray Partridge,4,4,0.0029,0.0029
+Chukar,7,5,0.0051,0.0036
+Northern Bobwhite,107,133,0.0772,0.0949
+Mountain Quail,1,3,0.0007,0.0021
+Scaled Quail,15,14,0.0108,0.01
+California Quail,17,22,0.0123,0.0157
+Gambel's Quail,22,21,0.0159,0.015
+Montezuma Quail,1,0,0.0007,0.0
+Dusky Grouse,0,2,0.0,0.0014
+Sooty Grouse,0,1,0.0,0.0007
+Ruffed Grouse,10,6,0.0072,0.0043
+Greater Prairie-Chicken,7,7,0.0051,0.005
+Sharp-tailed Grouse,4,3,0.0029,0.0021
+Gunnison Sage-Grouse,0,1,0.0,0.0007
+Greater Sage-Grouse,3,1,0.0022,0.0007
+Ring-necked Pheasant,139,144,0.1003,0.1027
+Wild Turkey,65,84,0.0469,0.0599
+Band-tailed Pigeon,0,2,0.0,0.0014
+Rock Pigeon,7,8,0.0051,0.0057
+Mourning Dove,880,900,0.6349,0.6419
+White-tipped Dove,0,2,0.0,0.0014
+White-winged Dove,22,25,0.0159,0.0178
+Common Ground Dove,2,2,0.0014,0.0014
+Inca Dove,1,0,0.0007,0.0
+Turkey Vulture,10,16,0.0072,0.0114
+Black Vulture,7,9,0.0051,0.0064
+Mississippi Kite,1,0,0.0007,0.0
+Northern Harrier,4,0,0.0029,0.0
+Cooper's Hawk,3,1,0.0022,0.0007
+American Goshawk,0,1,0.0,0.0007
+Harris's Hawk,2,0,0.0014,0.0
+Red-tailed Hawk,23,33,0.0166,0.0235
+Red-shouldered Hawk,13,12,0.0094,0.0086
+Swainson's Hawk,7,13,0.0051,0.0093
+Broad-winged Hawk,2,1,0.0014,0.0007
+Gray Hawk,0,1,0.0,0.0007
+Ferruginous Hawk,3,0,0.0022,0.0
+Golden Eagle,4,0,0.0029,0.0
+Bald Eagle,6,9,0.0043,0.0064
+Prairie Falcon,0,1,0.0,0.0007
+Peregrine Falcon,1,0,0.0007,0.0
+Merlin,1,0,0.0007,0.0
+American Kestrel,6,6,0.0043,0.0043
+Crested Caracara,1,4,0.0007,0.0029
+Osprey,12,5,0.0087,0.0036
+American Barn Owl,3,7,0.0022,0.005
+Short-eared Owl,4,0,0.0029,0.0
+Barred Owl,151,139,0.1089,0.0991
+Boreal Owl,1,0,0.0007,0.0
+Northern Saw-whet Owl,2,1,0.0014,0.0007
+Eastern Screech-Owl,15,9,0.0108,0.0064
+Western Screech-Owl,3,2,0.0022,0.0014
+Great Horned Owl,149,158,0.1075,0.1127
+Burrowing Owl,6,7,0.0043,0.005
+Northern Pygmy-Owl,1,3,0.0007,0.0021
+Elf Owl,2,0,0.0014,0.0
+Greater Roadrunner,3,2,0.0022,0.0014
+Yellow-billed Cuckoo,104,123,0.075,0.0877
+Black-billed Cuckoo,12,13,0.0087,0.0093
+Belted Kingfisher,3,4,0.0022,0.0029
+Hairy Woodpecker,6,4,0.0043,0.0029
+Downy Woodpecker,16,22,0.0115,0.0157
+Red-cockaded Woodpecker,0,1,0.0,0.0007
+Ladder-backed Woodpecker,0,5,0.0,0.0036
+Nuttall's Woodpecker,3,0,0.0022,0.0
+White-headed Woodpecker,1,1,0.0007,0.0007
+American Three-toed Woodpecker,1,0,0.0007,0.0
+Yellow-bellied Sapsucker,14,11,0.0101,0.0078
+Red-naped Sapsucker,2,1,0.0014,0.0007
+Red-breasted Sapsucker,0,3,0.0,0.0021
+Williamson's Sapsucker,1,0,0.0007,0.0
+Pileated Woodpecker,11,19,0.0079,0.0136
+Red-headed Woodpecker,11,10,0.0079,0.0071
+Acorn Woodpecker,14,9,0.0101,0.0064
+Lewis's Woodpecker,0,1,0.0,0.0007
+Red-bellied Woodpecker,59,59,0.0426,0.0421
+Golden-fronted Woodpecker,5,2,0.0036,0.0014
+Gila Woodpecker,2,6,0.0014,0.0043
+Gilded Flicker,0,3,0.0,0.0021
+Chuck-will's-widow,151,162,0.1089,0.1155
+Eastern Whip-poor-will,73,78,0.0527,0.0556
+Mexican Whip-poor-will,3,1,0.0022,0.0007
+Common Poorwill,42,43,0.0303,0.0307
+Common Pauraque,6,4,0.0043,0.0029
+Common Nighthawk,268,282,0.1934,0.2011
+Lesser Nighthawk,21,25,0.0152,0.0178
+Chimney Swift,23,27,0.0166,0.0193
+Vaux's Swift,0,1,0.0,0.0007
+White-throated Swift,0,2,0.0,0.0014
+Blue-throated Mountain-gem,0,1,0.0,0.0007
+Ruby-throated Hummingbird,5,5,0.0036,0.0036
+Black-chinned Hummingbird,3,1,0.0022,0.0007
+Costa's Hummingbird,0,1,0.0,0.0007
+Anna's Hummingbird,2,1,0.0014,0.0007
+Broad-tailed Hummingbird,6,8,0.0043,0.0057
+Rufous Hummingbird,0,1,0.0,0.0007
+Calliope Hummingbird,0,1,0.0,0.0007
+Scissor-tailed Flycatcher,54,58,0.039,0.0414
+Eastern Kingbird,163,168,0.1176,0.1198
+Thick-billed Kingbird,0,1,0.0,0.0007
+Tropical Kingbird,0,2,0.0,0.0014
+Couch's Kingbird,5,4,0.0036,0.0029
+Western Kingbird,137,138,0.0988,0.0984
+Cassin's Kingbird,20,20,0.0144,0.0143
+Great Kiskadee,4,2,0.0029,0.0014
+Great Crested Flycatcher,163,147,0.1176,0.1049
+Brown-crested Flycatcher,12,9,0.0087,0.0064
+Ash-throated Flycatcher,65,76,0.0469,0.0542
+Dusky-capped Flycatcher,2,1,0.0014,0.0007
+Eastern Phoebe,298,292,0.215,0.2083
+Say's Phoebe,58,60,0.0418,0.0428
+Black Phoebe,11,16,0.0079,0.0114
+Olive-sided Flycatcher,10,14,0.0072,0.01
+Eastern Wood-Pewee,169,155,0.1219,0.1106
+Western Wood-Pewee,54,69,0.039,0.0492
+Yellow-bellied Flycatcher,2,3,0.0014,0.0021
+Acadian Flycatcher,48,26,0.0346,0.0185
+Willow Flycatcher,43,40,0.031,0.0285
+Alder Flycatcher,21,32,0.0152,0.0228
+Least Flycatcher,34,32,0.0245,0.0228
+Hammond's Flycatcher,10,18,0.0072,0.0128
+Dusky Flycatcher,26,23,0.0188,0.0164
+Gray Flycatcher,8,7,0.0058,0.005
+Vermilion Flycatcher,12,3,0.0087,0.0021
+Horned Lark,224,210,0.1616,0.1498
+Black-billed Magpie,24,21,0.0173,0.015
+Yellow-billed Magpie,2,1,0.0014,0.0007
+Blue Jay,199,190,0.1436,0.1355
+Steller's Jay,10,15,0.0072,0.0107
+California Scrub-Jay,15,12,0.0108,0.0086
+Woodhouse's Scrub-Jay,6,6,0.0043,0.0043
+Mexican Jay,1,1,0.0007,0.0007
+Green Jay,4,0,0.0029,0.0
+Canada Jay,0,2,0.0,0.0014
+Common Raven,73,90,0.0527,0.0642
+Chihuahuan Raven,5,10,0.0036,0.0071
+American Crow,447,425,0.3225,0.3031
+Fish Crow,27,19,0.0195,0.0136
+Clark's Nutcracker,1,0,0.0007,0.0
+Pinyon Jay,6,3,0.0043,0.0021
+European Starling,91,68,0.0657,0.0485
+Bobolink,33,22,0.0238,0.0157
+Brown-headed Cowbird,123,118,0.0887,0.0842
+Bronzed Cowbird,2,1,0.0014,0.0007
+Yellow-headed Blackbird,23,21,0.0166,0.015
+Red-winged Blackbird,395,387,0.285,0.276
+Chihuahuan Meadowlark,20,9,0.0144,0.0064
+Eastern Meadowlark,121,127,0.0873,0.0906
+Western Meadowlark,231,239,0.1667,0.1705
+Audubon's Oriole,3,1,0.0022,0.0007
+Scott's Oriole,6,3,0.0043,0.0021
+Hooded Oriole,1,1,0.0007,0.0007
+Orchard Oriole,92,85,0.0664,0.0606
+Baltimore Oriole,47,51,0.0339,0.0364
+Bullock's Oriole,27,38,0.0195,0.0271
+Brewer's Blackbird,34,39,0.0245,0.0278
+Common Grackle,134,93,0.0967,0.0663
+Great-tailed Grackle,12,21,0.0087,0.015
+Boat-tailed Grackle,5,3,0.0036,0.0021
+Evening Grosbeak,4,4,0.0029,0.0029
+Pine Grosbeak,0,1,0.0,0.0007
+Purple Finch,19,11,0.0137,0.0078
+Cassin's Finch,8,10,0.0058,0.0071
+House Finch,147,143,0.1061,0.102
+Red Crossbill,4,1,0.0029,0.0007
+White-winged Crossbill,1,1,0.0007,0.0007
+American Goldfinch,97,62,0.07,0.0442
+Lesser Goldfinch,10,7,0.0072,0.005
+Pine Siskin,6,8,0.0043,0.0057
+Chestnut-collared Longspur,9,5,0.0065,0.0036
+Thick-billed Longspur,5,1,0.0036,0.0007
+Vesper Sparrow,138,128,0.0996,0.0913
+Savannah Sparrow,73,71,0.0527,0.0506
+Baird's Sparrow,3,0,0.0022,0.0
+Grasshopper Sparrow,105,92,0.0758,0.0656
+Henslow's Sparrow,2,3,0.0014,0.0021
+LeConte's Sparrow,2,1,0.0014,0.0007
+Nelson's Sparrow,1,0,0.0007,0.0
+Seaside Sparrow,2,2,0.0014,0.0014
+Lark Sparrow,93,99,0.0671,0.0706
+White-crowned Sparrow,27,31,0.0195,0.0221
+Golden-crowned Sparrow,2,1,0.0014,0.0007
+White-throated Sparrow,42,38,0.0303,0.0271
+American Tree Sparrow,1,0,0.0007,0.0
+Chipping Sparrow,492,496,0.355,0.3538
+Clay-colored Sparrow,20,17,0.0144,0.0121
+Brewer's Sparrow,57,67,0.0411,0.0478
+Field Sparrow,128,128,0.0924,0.0913
+Black-chinned Sparrow,2,0,0.0014,0.0
+Yellow-eyed Junco,1,0,0.0007,0.0
+Black-throated Sparrow,45,49,0.0325,0.035
+Sagebrush Sparrow,20,22,0.0144,0.0157
+Bell's Sparrow,2,2,0.0014,0.0014
+Bachman's Sparrow,5,4,0.0036,0.0029
+Botteri's Sparrow,2,0,0.0014,0.0
+Cassin's Sparrow,43,42,0.031,0.03
+Rufous-winged Sparrow,1,2,0.0007,0.0014
+Rufous-crowned Sparrow,5,9,0.0036,0.0064
+Song Sparrow,412,395,0.2973,0.2817
+Lincoln's Sparrow,18,21,0.013,0.015
+Swamp Sparrow,30,27,0.0216,0.0193
+Fox Sparrow,6,15,0.0043,0.0107
+Olive Sparrow,5,5,0.0036,0.0036
+Eastern Towhee,240,251,0.1732,0.179
+Spotted Towhee,74,88,0.0534,0.0628
+Green-tailed Towhee,38,32,0.0274,0.0228
+Canyon Towhee,12,14,0.0087,0.01
+California Towhee,24,24,0.0173,0.0171
+Abert's Towhee,1,4,0.0007,0.0029
+Northern Cardinal,755,769,0.5447,0.5485
+Pyrrhuloxia,19,13,0.0137,0.0093
+Rose-breasted Grosbeak,50,40,0.0361,0.0285
+Black-headed Grosbeak,53,51,0.0382,0.0364
+Blue Grosbeak,155,159,0.1118,0.1134
+Indigo Bunting,441,399,0.3182,0.2846
+Lazuli Bunting,18,14,0.013,0.01
+Painted Bunting,52,57,0.0375,0.0407
+Dickcissel,147,155,0.1061,0.1106
+Lark Bunting,46,36,0.0332,0.0257
+Western Tanager,39,58,0.0281,0.0414
+Scarlet Tanager,71,71,0.0512,0.0506
+Hepatic Tanager,1,1,0.0007,0.0007
+Summer Tanager,151,149,0.1089,0.1063
+Purple Martin,88,88,0.0635,0.0628
+Cliff Swallow,28,28,0.0202,0.02
+Cave Swallow,1,0,0.0007,0.0
+Barn Swallow,163,142,0.1176,0.1013
+Tree Swallow,71,69,0.0512,0.0492
+Violet-green Swallow,35,48,0.0253,0.0342
+Bank Swallow,7,5,0.0051,0.0036
+Northern Rough-winged Swallow,30,36,0.0216,0.0257
+Cedar Waxwing,21,21,0.0152,0.015
+Phainopepla,1,3,0.0007,0.0021
+Loggerhead Shrike,15,16,0.0108,0.0114
+Black-whiskered Vireo,0,1,0.0,0.0007
+Red-eyed Vireo,227,201,0.1638,0.1434
+Warbling Vireo,79,81,0.057,0.0578
+Yellow-throated Vireo,37,42,0.0267,0.03
+Blue-headed Vireo,5,4,0.0036,0.0029
+Cassin's Vireo,3,4,0.0022,0.0029
+Plumbeous Vireo,6,6,0.0043,0.0043
+White-eyed Vireo,55,54,0.0397,0.0385
+Bell's Vireo,13,11,0.0094,0.0078
+Gray Vireo,6,2,0.0043,0.0014
+Black-and-white Warbler,27,29,0.0195,0.0207
+Prothonotary Warbler,12,13,0.0087,0.0093
+Swainson's Warbler,1,3,0.0007,0.0021
+Worm-eating Warbler,6,3,0.0043,0.0021
+Blue-winged Warbler,0,5,0.0,0.0036
+Golden-winged Warbler,2,0,0.0014,0.0
+Lucy's Warbler,8,5,0.0058,0.0036
+Virginia's Warbler,1,6,0.0007,0.0043
+Nashville Warbler,36,33,0.026,0.0235
+Orange-crowned Warbler,14,13,0.0101,0.0093
+Tennessee Warbler,4,2,0.0029,0.0014
+Northern Parula,44,45,0.0317,0.0321
+Yellow Warbler,166,152,0.1198,0.1084
+Black-throated Blue Warbler,3,6,0.0022,0.0043
+Magnolia Warbler,9,13,0.0065,0.0093
+Cerulean Warbler,2,2,0.0014,0.0014
+Chestnut-sided Warbler,38,31,0.0274,0.0221
+Blackpoll Warbler,0,3,0.0,0.0021
+Blackburnian Warbler,16,16,0.0115,0.0114
+Yellow-throated Warbler,32,27,0.0231,0.0193
+Grace's Warbler,2,3,0.0014,0.0021
+Black-throated Gray Warbler,3,4,0.0022,0.0029
+Black-throated Green Warbler,19,17,0.0137,0.0121
+Townsend's Warbler,6,5,0.0043,0.0036
+Hermit Warbler,2,3,0.0014,0.0021
+Pine Warbler,101,101,0.0729,0.072
+Prairie Warbler,11,7,0.0079,0.005
+Ovenbird,95,110,0.0685,0.0785
+Northern Waterthrush,9,1,0.0065,0.0007
+Louisiana Waterthrush,11,15,0.0079,0.0107
+Kentucky Warbler,10,9,0.0072,0.0064
+Mourning Warbler,16,12,0.0115,0.0086
+MacGillivray's Warbler,17,19,0.0123,0.0136
+Common Yellowthroat,316,329,0.228,0.2347
+Yellow-breasted Chat,161,163,0.1162,0.1163
+Hooded Warbler,29,31,0.0209,0.0221
+Wilson's Warbler,13,12,0.0094,0.0086
+Canada Warbler,4,3,0.0029,0.0021
+American Redstart,60,58,0.0433,0.0414
+Painted Redstart,2,1,0.0014,0.0007
+House Sparrow,170,167,0.1227,0.1191
+Red-faced Warbler,0,1,0.0,0.0007
+Sprague's Pipit,2,0,0.0014,0.0
+American Dipper,1,0,0.0007,0.0
+Sage Thrasher,46,41,0.0332,0.0292
+Northern Mockingbird,344,373,0.2482,0.266
+Gray Catbird,278,257,0.2006,0.1833
+Brown Thrasher,157,160,0.1133,0.1141
+Long-billed Thrasher,4,2,0.0029,0.0014
+Curve-billed Thrasher,11,17,0.0079,0.0121
+California Thrasher,6,2,0.0043,0.0014
+LeConte's Thrasher,0,1,0.0,0.0007
+Crissal Thrasher,4,2,0.0029,0.0014
+Cactus Wren,14,10,0.0101,0.0071
+Rock Wren,29,22,0.0209,0.0157
+Canyon Wren,2,4,0.0014,0.0029
+Carolina Wren,347,337,0.2504,0.2404
+Bewick's Wren,42,42,0.0303,0.03
+Northern House Wren,208,201,0.1501,0.1434
+Pacific Wren,7,15,0.0051,0.0107
+Winter Wren,21,21,0.0152,0.015
+Sedge Wren,14,17,0.0101,0.0121
+Marsh Wren,14,15,0.0101,0.0107
+Brown Creeper,9,12,0.0065,0.0086
+White-breasted Nuthatch,28,16,0.0202,0.0114
+Red-breasted Nuthatch,28,36,0.0202,0.0257
+Brown-headed Nuthatch,2,2,0.0014,0.0014
+Pygmy Nuthatch,0,1,0.0,0.0007
+Tufted Titmouse,278,266,0.2006,0.1897
+Black-crested Titmouse,7,6,0.0051,0.0043
+Oak Titmouse,2,4,0.0014,0.0029
+Juniper Titmouse,3,1,0.0022,0.0007
+Bridled Titmouse,0,1,0.0,0.0007
+Black-capped Chickadee,150,162,0.1082,0.1155
+Carolina Chickadee,45,44,0.0325,0.0314
+Mountain Chickadee,16,24,0.0115,0.0171
+Boreal Chickadee,2,0,0.0014,0.0
+Chestnut-backed Chickadee,4,6,0.0029,0.0043
+Wrentit,4,0,0.0029,0.0
+Bushtit,2,0,0.0014,0.0
+Verdin,7,3,0.0051,0.0021
+Golden-crowned Kinglet,18,24,0.013,0.0171
+Ruby-crowned Kinglet,10,22,0.0072,0.0157
+Blue-gray Gnatcatcher,148,152,0.1068,0.1084
+Black-tailed Gnatcatcher,1,1,0.0007,0.0007
+Townsend's Solitaire,3,2,0.0022,0.0014
+Wood Thrush,264,266,0.1905,0.1897
+Veery,72,69,0.0519,0.0492
+Gray-cheeked Thrush,1,1,0.0007,0.0007
+Swainson's Thrush,40,53,0.0289,0.0378
+Hermit Thrush,65,67,0.0469,0.0478
+American Robin,832,816,0.6003,0.582
+Varied Thrush,8,17,0.0058,0.0121
+Eastern Bluebird,232,225,0.1674,0.1605
+Western Bluebird,26,22,0.0188,0.0157
+Mountain Bluebird,25,43,0.018,0.0307
+Eurasian Collared-Dove,53,70,0.0382,0.0499

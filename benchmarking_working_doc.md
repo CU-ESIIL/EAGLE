@@ -8,6 +8,9 @@ open questions, results and the dated log. Newest first in each log.
 ## Open questions for the user
 
 - **Tiling vs capping for BBS (150 m) and SatBird (300 m)** in a later run (proposal below); this run caps at 100 m.
+- **BBS now one row per route (2026-12-01)**: `bbs_occurrence` rows in the *light* tables are updated (light, with and without
+  location); the *full* probe results, the comparison table and the Clay NAIP table below still show the old route-year task
+  (12,934 rows) and are stale until the final full probes.
 
 ## Next steps
 
@@ -181,7 +184,7 @@ lidR columns from the batch light probes 24782604/05 (2026-11-30, all tasks incl
 | vegbench_division (bal_acc) | **0.433** | 0.293 | 0.257 | 0.209 | 0.143 | 0.169 |
 | vegbench_macrogroup (bal_acc) | **0.344** | 0.249 | 0.191 | 0.215 | 0.122 | 0.181 |
 | vegbench_group (bal_acc) | **0.293** | 0.193 | 0.150 | 0.151 | 0.084 | 0.125 |
-| bbs_occurrence (auroc) | **0.899** | 0.836 | 0.704 | 0.767 | 0.719 | 0.858 |
+| bbs_occurrence (auroc) | **0.897** | 0.838 | 0.698 | 0.762 | 0.718 | 0.857 |
 | butterflies_occurrence (auroc) | 0.734 | 0.725 | 0.529 | 0.585 | 0.531 | **0.779** |
 | snapshot_usa_occurrence (auroc) | **0.771** | 0.694 | 0.655 | 0.725 | 0.696 | 0.746 |
 | satbird_winter_occupancy (auroc) | **0.925** | 0.912 | 0.791 | 0.808 | 0.724 | 0.893 |
@@ -203,7 +206,8 @@ Observations (light probe; not final numbers):
   OFO has only 22 test plots.
 - **OFO with the light probe is unreliable for wide features**: 86 training plots and a fixed l2 give strongly
   negative R2 (NAIP 1024-d: snag BA -0.99; location top height -1.85). OFO needs the CV-tuned l2 (full probe).
-- BBS per species (AUROC): AEF median 0.94 (q10 0.76), NAIP 0.88, ForPT 0.72. Low for all feature sets: wide-ranging
+- BBS per species (AUROC; route-level table, 2026-12-01): AEF median 0.93 (q10 0.74), NAIP 0.88 (0.67), ForPT 0.72 (0.49). The
+  examples that follow come from the earlier route-year table and were not rechecked. Low for all feature sets: wide-ranging
   or water/raptor species (Turkey Vulture 0.42-0.49, Osprey, Bald Eagle); high: range-restricted species
   (Olive Sparrow, Lucy's Warbler) and, for ForPT, wet-forest species (Pacific Wren 0.97, Varied Thrush 0.95).
 
@@ -225,7 +229,7 @@ rows, 500 replicates); **bold** = interval above zero. Files: `results/light/<mo
 | vegbench_division (bal_acc) | 0.170 | **+0.217 [+0.17, +0.28]** | **+0.130 [+0.09, +0.18]** | **+0.115 [+0.07, +0.17]** | **+0.115 [+0.08, +0.16]** | **+0.061 [+0.04, +0.09]** |
 | vegbench_macrogroup (bal_acc) | 0.181 | **+0.142 [+0.11, +0.18]** | **+0.085 [+0.04, +0.12]** | **+0.074 [+0.05, +0.11]** | **+0.063 [+0.04, +0.09]** | **+0.035 [+0.02, +0.06]** |
 | vegbench_group (bal_acc) | 0.125 | **+0.148 [+0.11, +0.17]** | **+0.072 [+0.03, +0.11]** | **+0.078 [+0.06, +0.11]** | **+0.084 [+0.06, +0.11]** | **+0.043 [+0.02, +0.07]** |
-| bbs_occurrence (mean_auroc) | 0.858 | **+0.040 [+0.03, +0.04]** | **+0.022 [+0.02, +0.03]** | -0.003 [-0.01, +0.00] | **+0.012 [+0.01, +0.02]** | **+0.011 [+0.01, +0.02]** |
+| bbs_occurrence (mean_auroc) | 0.857 | **+0.039 [+0.03, +0.04]** | **+0.029 [+0.02, +0.03]** | -0.005 [-0.01, +0.00] | **+0.011 [+0.01, +0.02]** | **+0.012 [+0.01, +0.02]** |
 | butterflies_occurrence (mean_auroc) | 0.779 | -0.006 [-0.02, +0.01] | +0.010 [-0.00, +0.03] | -0.044 [-0.07, -0.02] | -0.025 [-0.04, -0.00] | -0.030 [-0.05, -0.01] |
 | snapshot_usa_occurrence (mean_auroc) | 0.746 | **+0.008 [+0.00, +0.03]** | -0.030 [-0.05, +0.00] | -0.055 [-0.07, -0.02] | +0.009 [-0.00, +0.03] | +0.014 [-0.00, +0.03] |
 | satbird_winter_occupancy (mean_auroc) | 0.893 | **+0.037 [+0.03, +0.04]** | **+0.037 [+0.03, +0.04]** | **+0.012 [+0.01, +0.02]** | **+0.018 [+0.02, +0.02]** | **+0.014 [+0.01, +0.02]** |
@@ -338,6 +342,24 @@ Details and paths in `CLAUDE.md` (Known data issues).
   histograms, from `load_task`. Rerun after any dataset change. Observations: every task row has an `als_site_id`
   (100% lidar matched by construction), SatBird years are all 2022 (reference year), LFRDB has 350 rows outside CONUS.
 
+### 2026-12-01 (Mac laptop)
+
+- **BBS switched from route-years to one row per route** (user request; an agent had reported the task as per site-year).
+  `data_cleaning/bbs/01_route_table.py` pools survey years (stop-1 occurrence in any year) -> `datasets/BBS_eval/bbs_eval.parquet`
+  (2,788 routes, 1,386 train / 1,402 test, 444 species; 24 hybrid / form taxa dropped). `year` = rounded mean survey year;
+  `year_mean`, `first_year`, `last_year`, `n_years`, `collection_year_AWS`, `year_diff_AWS(_max)` kept separately. Registry `bbs`
+  and `tasks.py::_bbs` updated (`occ__<species>`); `route_presence.py` and `BBS_route_presence.parquet` removed.
+- Features: ForPT / lidR / location need nothing new (cookie / coordinate keyed). AEF: 464 points at the new mean-year keys
+  (COG route, `01_extract_aef.py`, 10 min, then stored as `part_bbs_occurrence_route.parquet`); NAIP: all 2,788 route discs at 150 m
+  re-fetched (3,032 files, 23 GB streamed, 10 min; 22 points in no NAIP cell). Both on the Mac in `~/EAGLE_features`.
+- Light probes (with and without `--with-location`) for all 5 feature sets, `--tasks bbs_occurrence` only, spliced into the existing
+  result files (the other 14 tasks untouched; the probe overwrites a summary with only the tasks it ran): AEF 0.897, NAIP 0.838,
+  ForPT 0.698, lidR+terrain 0.762, lidR 0.718, location 0.857 (mean AUROC, 346 species). Gains beyond location: AEF +0.039,
+  NAIP +0.029, ForPT -0.005 (n.s.), lidR+terrain +0.011, lidR +0.012. Old route-year light numbers were AEF 0.899, location 0.858:
+  the task is easier to read, not much different in score.
+- Not rerun: the full (CV) probes for BBS, SatCLIP L10/L40 (no light run exists), Delta features directory (copy the new
+  `alphaearth/part_bbs_occurrence_route.parquet` and `naip_clay/bbs_occurrence.parquet` there to probe on Delta).
+
 ### 2026-11-30 (NCSA Delta)
 
 - **OFO in the light gain table explained** (user question): 23 test plots in 7 bootstrap cells, so replicates with
@@ -409,9 +431,11 @@ Details and paths in `CLAUDE.md` (Known data issues).
     they are (relative paths assume another folder; cell 10 uses an undefined `test_routes`), and they write
     `BBS_train_test.parquet`; the registered `_als_available` table came from `scripts/litePT/check_lidar_sources.py`.
     Labels are stop-1 counts only. Matching uses the product nearest 2026, then keeps surveys within 3 years of it,
-    instead of `match_3dep` per survey year. The task uses 12,934 route-years from 2,788 routes, so each cookie
-    appears about 4.6 times; `BBS_route_presence.parquet` (route level) exists but is not used. 24 label columns
-    are hybrids, subspecies forms or slash taxa. Split = `unit_split` by route (not spatial blocks).
+    instead of `match_3dep` per survey year. **Since 2026-12-01** the task is one row per route (`data_cleaning/bbs/01_route_table.py`
+    -> `datasets/BBS_eval/`, README there): 2,788 routes pooled over 12,934 route-years, 444 species, 24 hybrid / form
+    columns dropped, `year` = rounded mean survey year, `collection_year_AWS` and `year_diff_AWS` kept separately. Before, the task
+    used the 12,934 route-years (each cookie 4.6 times). Split = `unit_split` by route (not spatial blocks); 1 pair of routes sharing
+    a cookie straddles train/test (FL_Peninsular_FDEM_Desoto_2018).
   - *Butterflies* (`subset_and_split_butterfly.ipynb`): raw `butterfly-data-paper-slim` is not on Delta. The paths
     are mixed (`../` and `../../`) and the notebook writes CSVs; the registered parquet also comes from
     `check_lidar_sources.py`. `EAGLE_site_index` comes from `arange` over a polars `unique()` with no fixed order, so
@@ -495,7 +519,7 @@ Details and paths in `CLAUDE.md` (Known data issues).
   `r50/` still has ~8,900 rows of BLM AIM sites from when its radius was 50 m; the probe does not read them.
 - **`scripts/baseline_eval/README.md` rewritten:** benchmark design, task table with links to each dataset's README,
   one description per baseline feature set, the run table, results; the Bridges-2 hand-off, the receiving-agent
-  checks and other completed or stale sections removed. BBS, butterflies and OFO trees have no dataset README yet.
+  checks and other completed or stale sections removed. Butterflies has no dataset README yet (BBS: `datasets/BBS_eval/README.md`).
 - **To stop this recurring:** `--radius-m` now defaults to `task` in `05_lidr_metrics.py` and `04_embed_forpt.py`;
   `lidr_metrics_delta.sbatch` has the full-run settings as defaults (`--radius-m task --workers 64 --batch 2`) and its
   header says where completion is reported; `scripts/baseline_eval/README.md` has a table of each step's normal command,

@@ -1129,3 +1129,16 @@ Prompt: find the visualization page summarizing each benchmark dataset (probably
   table (site map by split on a CONUS outline, survey years, radius, split rule, CRS, notes, README and figure links) and
   per task the class counts / species prevalence (sortable, filterable) or regression target histograms, all from
   `eagle_bench.tasks.load_task`. README, CLAUDE.md and the working doc updated.
+
+## 2026-12-01
+
+### Prompt
+
+User: an agent reported that the BBS task is per site-year; switch to aggregated across years, one occurrence record per site. Inspect the README, ingestion protocol, ingestion scripts and benchmarking working doc. Then: run probes on the Mac, drop hybrid and slash taxa in the ingestion script, keep the survey year (mean is fine if documented) and the lidar collection year as separate columns; run the light probes with the over-location comparison so the results are up to date.
+
+### Actions
+
+- Added `data_cleaning/bbs/01_route_table.py`, `data_cleaning/bbs/README.md`, `datasets/BBS_eval/` (table, species summary, README); removed `route_presence.py` and `BBS_route_presence.parquet`.
+- `datasets/registry.yaml` (bbs entry) and `src/eagle_bench/tasks.py` (`_bbs`) now read the route table.
+- Re-extracted AEF (464 points) and NAIP (all 2,788 routes) at the new keys; ran light probes with and without `--with-location` for AEF, NAIP, ForPT, lidR (+/- terrain), light location baseline; spliced the BBS rows into the existing results; rebuilt summaries and `results.html`.
+- Updated `scripts/baseline_eval/README.md`, `benchmarking_working_doc.md`, `CLAUDE.md`.

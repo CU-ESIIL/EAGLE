@@ -98,6 +98,8 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
 | SatBird summer (`satbird_summer`) | registered 2026-11-30 (benchmark only, no in-training eval task); Slurm: cookies 24805576 -> ForPT 24805579 + lidR 24805580; NAIP 24805578 | AEF done 2026-11-30 (EE credentials now on Delta); when the jobs finish: light probes `--tasks satbird_summer_occupancy` for every model. Working doc next step 3b |
 | Light gain beyond location (`--light --with-location`) | **done** 2026-11-30 (interactive GPU job 24805434) for all 5 feature sets, all 15 tasks; results.html "Gain over location" mode | `results/light/<model>+loc/gains.md`; logs `$WORK/benchmarking/logs/light_loc_<model>_i.log`; ~2-3 min per feature set on the A100 |
 | Light l2 for ofo_trees | **running** 2026-11-30: job 24806293 tunes it (`14_tune_light_l2.py` -> `scripts/baseline_eval/light_l2.yaml`) then reruns all light probes | log `$WORK/benchmarking/logs/eagle-light-retune-24806293.out`; then refresh the light tables in the working doc and commit |
+
+| BBS one row per route | **done** 2026-12-01 (Mac): `data_cleaning/bbs/01_route_table.py` -> `datasets/BBS_eval/`; light probes (+loc) for all 5 feature sets rerun and spliced; AEF / NAIP features re-extracted at the mean-year keys (in `~/EAGLE_features` on the Mac only) | full probes for `bbs_occurrence` stale; copy the new AEF part and `naip_clay/bbs_occurrence.parquet` to the Delta features dir before probing there (working doc log 2026-12-01) |
 | Random forest / gradient boosting probe | not started (user wants linear + RF for the lidR metrics) | add to `eagle_bench/probes.py` |
 | AlphaEarth geography / leakage diagnostics | **deferred** (user, 2026-11-29); plan in working doc | - |
 

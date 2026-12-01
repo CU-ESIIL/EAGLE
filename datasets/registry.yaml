@@ -106,14 +106,15 @@ satbird_summer:
   radius: 300
 
 bbs:
-  path: datasets/BBS/BBS_train_test_als_available.parquet
-  lat: Latitude
-  lon: Longitude
-  year: Year
-  id: RouteDataID
+  path: datasets/BBS_eval/bbs_eval.parquet
+  lat: lat
+  lon: lon
+  year: year
+  id: RouteID
   split: {col: test_split, test: true}
   source_crs: "Latitude/Longitude of Routes.csv (BBS route start)"
   crs_status: assumed
+  notes: one row per route; labels pool all survey years (+/-3 of the lidar), year = rounded mean survey year, collection_year_AWS = lidar year
   radius: 150
 
 butterflies:

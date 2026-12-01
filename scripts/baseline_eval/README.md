@@ -78,14 +78,14 @@ split. Radius: analysis radius, with the lidar radius in brackets where it is ca
 | `vegbench_division` | **vegetation type**: NVC division | same plots | 6,163 / 3,277 | 21 (16) | 50 |
 | `vegbench_macrogroup` | **vegetation type**: NVC macrogroup | same plots | 6,163 / 3,277 | 38 (27) | 50 |
 | `vegbench_group` | **vegetation type**: NVC group (finest level) | same plots | 6,163 / 3,277 | 73 (41) | 50 |
-| `bbs_occurrence` | **breeding bird species occurrence** (species seen on the route that year) | North American Breeding Bird Survey: annual standardised roadside bird counts along fixed routes ([notebooks](../../data_cleaning/bbs/)) | 6,450 / 6,484 route-years | 670 species | 150 (lidar 100) |
+| `bbs_occurrence` | **breeding bird species occurrence** (species counted on the route in any survey year within 3 years of the lidar) | North American Breeding Bird Survey: annual standardised roadside bird counts along fixed routes, pooled to one row per route ([README](../../datasets/BBS_eval/README.md)) | 1,386 / 1,402 routes | 444 species | 150 (lidar 100) |
 | `butterflies_occurrence` | **butterfly species occurrence** (any record at the site) | butterfly monitoring counts from many programs, compiled in a published data paper ([notebook](../../data_cleaning/butterflies/)) | 136 / 129 sites | 387 species | 50 |
 | `snapshot_usa_occurrence` | **mammal species occupancy** (species detected by camera traps; mostly mammals) | SnapShot USA: a coordinated nationwide camera-trap survey of mammals ([README](../../datasets/SNAPSHOT_USA_eval/README.md)) | 1,595 / 1,814 locations | 159 species | 100 |
 | `satbird_winter_occupancy` | **winter bird species occupancy** (reported in winter birding checklists) | SatBird: eBird citizen-science checklists pooled at birding hotspots, packaged as a benchmark ([README](../../datasets/SATBIRD_USA_winter_eval/README.md)) | 34,327 / 6,187 hotspots | 587 species | 300 (lidar 100) |
 | `blm_aim` | **rangeland vegetation measurements**: plant cover and bare-ground gaps (%), vegetation heights (cm), plant species richness | Bureau of Land Management Assessment, Inventory and Monitoring: standardised rangeland field plots, Landscape Monitoring Framework design ([README](../../datasets/BLM_AIM_eval/README.md)) | 4,962 / 4,949 plots | 8 measurements in 3 groups (cover and gaps, height, richness) | 22.9 |
 | `ofo_trees` | **forest structure**: tree basal area (m²/ha) and number of trees per plot | Open Forest Observatory: forest field plots with mapped trees ([notebook](../../data_cleaning/ofo/)) | 146 / 51 plots | 2 measurements | 30 |
 
-BBS, butterflies and OFO trees have no dataset README yet; their ingestion is in the linked notebooks. VegBench is
+Butterflies has no dataset README yet; its ingestion is in the linked notebook. VegBench is
 documented in its cleaning README. The OFO measurements are under review (working doc, open questions).
 
 ## Baseline feature sets

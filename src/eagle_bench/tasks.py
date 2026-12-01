@@ -160,12 +160,11 @@ for _lvl in ("formation", "division", "macrogroup", "group"):
 
 @task("bbs_occurrence")
 def _bbs():
-    """BBS route-years; the species count columns follow the 7 metadata columns of the table."""
+    """BBS routes (one row each, one lidar cookie); `occ__<species>` = counted at stop 1 in any survey year."""
     df, spec, is_test = _table("bbs")
-    species = [c for c in df.columns[7:] if c not in ("test_split", "als_site_id", "als_n_points")]
-    y = (df[species] > 0).astype(int)
-    return Task("bbs_occurrence", "multilabel", _std(df, spec, is_test), y,
-                "Breeding Bird Survey route-years: species occurrence (count > 0)")
+    cols = [c for c in df.columns if c.startswith("occ__")]
+    return Task("bbs_occurrence", "multilabel", _std(df, spec, is_test), df[cols].astype(np.int8).rename(columns=lambda c: c[5:]),
+                "Breeding Bird Survey routes: species occurrence pooled over survey years (year = mean survey year)")
 
 
 @task("butterflies_occurrence")

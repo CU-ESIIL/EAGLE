@@ -1,4 +1,4 @@
-# alphaearth_center+loc: what the features add beyond location
+# alphaearth_center: what the features add beyond location
 
 Three linear probes per task on the same rows (those with features): location alone (192 random Fourier features), the features alone, and both (blocks scaled to equal total variance). `gain` = both - location, with a 95% cluster-bootstrap interval over 0.25-degree cells of test rows; `p_gain_le0` = share of bootstrap replicates with gain <= 0; `loc_adds` = both - features. Method: docstring of scripts/baseline_eval/02_linear_probe.py.
 
@@ -13,9 +13,9 @@ Three linear probes per task on the same rows (those with features): location al
 | vegbench_division        |           1 | bal_acc    |      0.17  |      0.432 |               0.387 |  0.217 | [+0.166, +0.278]  |        0     |     -0.045 | [-0.094, -0.001] |      6163 |     3277 |            117 |                0 |
 | vegbench_macrogroup      |           1 | bal_acc    |      0.181 |      0.344 |               0.322 |  0.142 | [+0.106, +0.178]  |        0     |     -0.021 | [-0.060, +0.005] |      6163 |     3277 |            117 |                0 |
 | vegbench_group           |           1 | bal_acc    |      0.125 |      0.293 |               0.272 |  0.148 | [+0.107, +0.173]  |        0     |     -0.02  | [-0.042, +0.006] |      6163 |     3277 |            117 |                0 |
-| bbs_occurrence           |           1 | mean_auroc |      0.858 |      0.899 |               0.898 |  0.04  | [+0.034, +0.045]  |        0     |     -0.001 | [-0.004, +0.001] |      6450 |     6484 |           1340 |                0 |
 | butterflies_occurrence   |           1 | mean_auroc |      0.779 |      0.734 |               0.774 | -0.006 | [-0.018, +0.012]  |        0.642 |      0.04  | [+0.027, +0.055] |       136 |      129 |             50 |                0 |
 | snapshot_usa_occurrence  |           1 | mean_auroc |      0.746 |      0.771 |               0.755 |  0.008 | [+0.001, +0.030]  |        0.016 |     -0.016 | [-0.029, -0.000] |      1595 |     1814 |            114 |                0 |
 | satbird_winter_occupancy |           1 | mean_auroc |      0.893 |      0.925 |               0.93  |  0.037 | [+0.033, +0.040]  |        0     |      0.004 | [+0.003, +0.006] |     34327 |     6187 |           1661 |                0 |
 | blm_aim                  |         nan | mean_r2    |      0.223 |      0.481 |               0.501 |  0.278 | [+0.257, +0.297]  |        0     |      0.02  | [+0.015, +0.026] |      4650 |     4583 |           1173 |              678 |
 | ofo_trees                |         nan | mean_r2    |     -0.377 |      0.213 |              -0.239 |  0.138 | [-13.780, +0.976] |        0.504 |     -0.451 | [-3.667, +8.100] |        86 |       23 |              7 |                0 |
+| bbs_occurrence           |           1 | mean_auroc |      0.857 |      0.897 |               0.896 |  0.039 | [+0.033, +0.044]  |        0     |     -0.001 | [-0.004, +0.002] |      1386 |     1402 |           1340 |                0 |
