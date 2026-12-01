@@ -110,6 +110,8 @@ both: note it in both docs. (The claude.ai working-notes artifact is retired as 
    features: `--embeddings <dir>`. While data change use `--light` (one fit, l2 = 1e-2, min_count 1, no location;
    writes `results/light/`; combines with `--with-location` -> `results/light/<model>+loc/`); the full probe is for final numbers (user, 2026-11-29). Every run also writes `per_target.md`
    (per-target metrics; distribution + best/worst classes for many-class tasks; user requirement 2026-11-29).
+   Dataset overview page (maps, splits, class / species / target distributions per task): `15_datasets_html.py` ->
+   `datasets/overview.html`; rerun and commit it when a dataset changes.
    `07_unified_summary.py` also rebuilds `results/results.html` (`12_results_html.py`): interactive, self-contained
    page, task scores expandable into per-target results (user request 2026-11-30). Commit it with the results.
 3. `03_lidar_sites.py` → site table for the shared cookie cache (priority order: small tasks first, SatBird last).

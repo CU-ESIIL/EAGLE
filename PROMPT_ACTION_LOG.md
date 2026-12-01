@@ -1120,3 +1120,12 @@ Prompt: tune the l2 for OFO, then make the light probe use that l2 for OFO.
   `scripts/baseline_eval/light_l2.yaml`. `probes.light_l2(task)` reads it (default 1e-2); `02_linear_probe.py --light`
   and `06_location_baseline.py --light` use it unless `--l2` is passed.
 - `light_retune_delta.sbatch`: tuning + all light reruns, submitted as job 24806293 (interactive GPU job had ended).
+
+## 2026-12-01: dataset overview page
+
+Prompt: find the visualization page summarizing each benchmark dataset (probably never built); then build it.
+- Not found in the repo, logs, git history or claude.ai artifacts.
+- `scripts/baseline_eval/15_datasets_html.py` -> `datasets/overview.html`: one self-contained page, a card per registry
+  table (site map by split on a CONUS outline, survey years, radius, split rule, CRS, notes, README and figure links) and
+  per task the class counts / species prevalence (sortable, filterable) or regression target histograms, all from
+  `eagle_bench.tasks.load_task`. README, CLAUDE.md and the working doc updated.

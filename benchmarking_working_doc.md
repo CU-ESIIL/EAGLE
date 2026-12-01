@@ -330,6 +330,14 @@ Details and paths in `CLAUDE.md` (Known data issues).
 
 ## Log
 
+### 2026-12-01 (NCSA Delta)
+
+- **Dataset overview page** (user request; an earlier one was never built): `scripts/baseline_eval/15_datasets_html.py`
+  -> `datasets/overview.html` (0.5 MB, self-contained; 11 tables, 16 tasks). Per table: site map by split, years,
+  radius, split, CRS, notes, README and figure links; per task the class / species counts or regression target
+  histograms, from `load_task`. Rerun after any dataset change. Observations: every task row has an `als_site_id`
+  (100% lidar matched by construction), SatBird years are all 2022 (reference year), LFRDB has 350 rows outside CONUS.
+
 ### 2026-11-30 (NCSA Delta)
 
 - **OFO in the light gain table explained** (user question): 23 test plots in 7 bootstrap cells, so replicates with

@@ -162,6 +162,7 @@ returned without error (check `sacct -j <jobid>` too). The header of each file h
 | merge small shards | `13_compact_shards.py <dirs> --trash $W/trash` (no job may use the dirs meanwhile) | one `part_00000.parquet` per dir | prints rows per dir; old shards in `$W/trash` |
 | probe | `sbatch probe_delta.sbatch <args>` (all tasks of one feature set per job) | `results/<model>/summary.*` | log `eagle-probe-<job>.out` ends with `done`; `summary.md` lists all tasks |
 | combined table | `07_unified_summary.py` (also run by every probe) | `results/summary.md`, `results/results.html` | |
+| dataset overview page | `15_datasets_html.py` (rerun when a dataset or task changes) | `datasets/overview.html` | prints one line per task |
 
 Probe one feature set by name (`02_linear_probe.py --features <name>`): `alphaearth_center`, `naip_clay`, `forpt`,
 `lidr_std_terrain`, `lidr_std`. The name sets the results name, the input path under `$F`, the AEF pooling and the
@@ -210,6 +211,12 @@ the `satclip` package. Feature dirs must hold only `part_*.parquet` shards (lidR
 
 ## Results
 
+- Dataset overview: [`datasets/overview.html`](../../datasets/overview.html) (self-contained; open after `git pull`).
+  One card per registry table: site map (train / test, one dot per split and 4 km cell, CONUS), survey years per split,
+  radius, split rule, CRS, notes, README link and the dataset's figures; per task the class counts or species
+  prevalence (sortable, filterable; counts of classes with >= 1 / 5 / 20 rows in both splits) or per-target
+  histograms (regression). Computed with `eagle_bench.tasks.load_task`, so it shows what the probes see. Built by
+  `15_datasets_html.py` (~30 s, CPU env).
 - Interactive page: [`results/results.html`](results/results.html) (one self-contained file, works offline: open it
   in a browser after `git pull`). Light and full probe views, one row per task and one column per feature set; click a
   task to expand a distribution chart (one row per feature set: a dot per target, box = middle 50% with median,
